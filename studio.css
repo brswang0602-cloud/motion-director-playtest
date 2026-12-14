@@ -1,0 +1,51 @@
+header .mdTop{padding:0 11px;min-width:34px}
+.mdTop svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.mdTop.connected{background:#1b342e;color:#9be8d4;border-color:#41705e}
+#mdPrefs,dialog:has(.mdChoose){width:min(546px,calc(100vw - 24px));max-height:94dvh;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#mdPrefs .dialogTitle{margin-bottom:9px}
+#mdPrefs label,.mdChoose label{font-size:13px;color:#d0d3db;min-width:0}
+#mdPrefs input:not([type=checkbox]),#mdPrefs select,.mdChoose select{height:37px;min-width:0;max-width:100%;font-size:14px;text-overflow:ellipsis}
+#mdPrefs a,.mdChecks button{color:#9bdfcd;text-decoration:none}
+#mdPrefs a:hover,.mdChecks button:hover{text-decoration:underline}
+.mdHint,.mdReceipt,.mdLimit{font-size:13px;line-height:1.65;color:#c2d6d2;padding:10px 13px;border:1px solid #334941;border-radius:9px;background:#192925;overflow-wrap:anywhere}
+#mdProfiles{margin-top:13px;max-height:140px;overflow:auto;scrollbar-width:thin}
+.mdProfile{display:flex;align-items:center;gap:5px}
+.mdProfile+.mdProfile{margin-top:6px}
+.mdProfile button[data-pick]{flex:1;min-width:0;justify-content:flex-start;border:1px solid #393c45;background:#191a20;text-align:left;height:auto;padding:9px 10px;flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere}
+.mdProfile button[data-pick]::before{content:"";width:7px;height:7px;border:1px solid #777986;border-radius:50%}
+.mdProfile button[data-pick]:hover{border-color:#888c94}
+.mdProfile button[aria-pressed=true]{border-color:#4c776c;color:#9fe6d5}
+.mdProfile button[aria-pressed=true]::before{background:#9fe6d5;border-color:#9fe6d5}
+.mdProfile span{margin-left:auto;font-size:12px;color:#aeb8c3}
+.mdProfile button[data-unlink]{color:#f5af89}
+.mdSection{font-weight:600;font-size:15px;margin-top:17px;padding-top:14px;border-top:1px solid #373942}
+.mdAddress,#mdOAuth,.mdControls{display:flex;gap:9px;align-items:center;margin-top:8px}
+.mdAddress{font-size:12px;color:#9eaab5;justify-content:space-between;overflow-wrap:anywhere;flex-wrap:wrap}
+#mdOAuth{flex-wrap:wrap;margin-top:10px}
+#mdOAuth button{border-color:#49665c;color:#a1e4cd;background:#1b312b}
+#mdOAuth small{font-size:12px;color:#b3b8c2;background:none;padding:0}
+#mdPrefs .mdFine{font-size:12px;margin:11px 0 0;line-height:1.6}
+#mdCheck:not(:empty),#modal #mdFormError{color:#ffb390;line-height:1.6;font-size:13px;margin:10px 0 0}
+#mdCheck.mdYes:not(:empty){color:#9be4ca}
+.mdControls{align-items:flex-end}
+.mdControls label{margin:0;min-width:0}
+.mdControls button{height:37px}
+.mdReceipt{margin-top:10px}
+.mdChecks,.mdCompare details{margin-top:12px;font-size:13px;color:#c5c9d2}
+.mdChecks button{padding-left:0;height:24px}
+#modal .mdChecks p{margin:6px 0;font-size:13px}
+.mdReceipt details,.mdLimit details{margin-top:6px}
+.mdChecks summary,.mdReceipt summary,.mdCompare summary,.mdLimit summary{cursor:pointer;color:#a0dfd2;line-height:1.6}
+.mdFrameList{font:12px/1.6 var(--mono);max-height:115px;overflow:auto;color:#eff4f6;margin:7px 0;white-space:normal;word-break:normal}
+.mdChoose .mdConsent,.mdChoose .mdMemOpt,.mdCompare label,#mdEndpoint label:has(input[type=checkbox]){display:flex;gap:7px;align-items:flex-start;cursor:pointer;overflow-wrap:anywhere;line-height:1.55}
+.mdChoose .mdConsent{color:#ffbc99}
+.mdChoose input[type=checkbox],#mdTrusted{margin:3px 0 0;flex-shrink:0;width:15px;height:15px}
+.mdLimit{margin:0 0 11px;background:#302923;border-color:#504035;font-size:12px;color:#edc6a9;font-weight:400}
+.mdLimit.cloud{background:#192925;border-color:#38594e;color:#b0e7d7}
+.mdBy{font-size:12px;color:#9cdbca;overflow-wrap:anywhere;margin:7px 0 -4px}
+#stopCloud{font-weight:550;color:#ffb18c;border:1px solid #8b533a;padding:0 8px;font-size:12px;height:27px}
+@media(max-width:1220px){header{gap:7px}#mdLearn span{display:none}header #mdLearn{padding:0 8px}}
+@media(max-width:1100px){header #setModel{padding:0 8px}#mdModelText{display:none}header .rule{margin:0 3px}}
+@media(max-width:800px){#help{display:none}header #library span{display:none}}
+@media(max-width:545px){header{gap:4px;padding:0 8px}header .brand,header .rule{display:none}header .mdTop,header #shareSite,header #import,header #library,header #export{min-width:30px;width:30px;padding:0}#mdPrefs,dialog:has(.mdChoose){padding:14px}#history{min-width:0}#modal .mdControls button{padding:0 8px}}
+

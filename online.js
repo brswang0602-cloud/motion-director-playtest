@@ -1,6 +1,5 @@
 'use strict'
-// The test build has no shared account or remote review endpoint. Media URLs
-// never leave this tab. Only the bundled example and model are fetched.
+// Local by default. Only an explicit, per-review choice can dispatch frames.
 const publicStudio=(()=>{
  const samples=['study','demo'],cache=new Map(),jobs=new Map(),focus=new Map(),results=new Map(),cameras=new Map()
  const key=id=>'motion-test.v1.reviews.'+id
@@ -43,10 +42,22 @@ const publicStudio=(()=>{
   const a=+d.start,b=+d.end
   if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b>=meta.count||a>b)throw Error('请检查审片起止帧。')
   const input={...opts,start:a,end:b,stage:phase.scope||'unknown',resolveStage:scan=>localLibrary.decide({...opts,scan},meta).scope}
-  const result=await publicAnalyze(meta,input,f=>url(f,id),(p,s)=>job.progress(p*.87,s))
+  const cloud=d.engine&&d.engine!=='browser'
+  let refs=[]
+  if(cloud&&d.sendMemory&&d.memory?.enabled&&d.memory.client){
+   try{
+    const hit=await localLibrary('memory/match',{...d.memory,query:brief,view:opts.view,style:opts.style,stage:phase.scope==='unknown'?'blocking':phase.scope,start:a,end:b},meta)
+    refs=(hit.items||[]).slice(0,3)
+   }catch{}
+  }
+  const result=cloud?await mdModels.run({meta,d,input,getFrame:f=>url(f,id),progress:job.progress,memories:refs.map(r=>[r.rule,r.caution].filter(Boolean).join(' / '))}):await publicAnalyze(meta,input,f=>url(f,id),(p,s)=>job.progress(p*.87,s))
+  if(refs.length){
+   result.memoryUsed=refs.map(r=>r.id)
+   try{await localLibrary('memory/used',{...d.memory,ids:result.memoryUsed},meta)}catch{}
+  }
   if(result.production)phase=await stage(meta,{...opts,scan:result.production})
   const all=result.issues||[]
-  const keep=all.filter(q=>!phase.coreOnly||localLibrary.level(q)==='structure')
+  const keep=all.filter(q=>!phase.coreOnly||q.level==='structure'||(!q.level&&localLibrary.level(q)==='structure'))
   const held=all.length-keep.length
   for(const item of keep){
    if(!item.plan?.keysByFrame)continue
@@ -60,13 +71,13 @@ const publicStudio=(()=>{
    const [x,y]=bounds.map(([s,e])=>Math.max(0,Math.min(1-len,(s+e-len)/2)))
    item.plan.crop=[x,y,x+len,y+len]
   }
-  const review={...result,issues:keep,production:phase,deferred:held,reviewStart:a,reviewEnd:b,
-   reviewRanges:result.reviewRanges||[[a,b]],request:{view:opts.view,style:opts.style,brief,engine:'browser',stage:d.stage,start:a,end:b},finished:Date.now()/1000}
+  const review={...result,issues:cloud&&!region?all:keep,production:phase,deferred:held,reviewStart:a,reviewEnd:b,
+   reviewRanges:result.reviewRanges||[[a,b]],request:{view:opts.view,style:opts.style,brief,engine:cloud?'cloud':'browser',stage:d.stage,start:a,end:b},finished:Date.now()/1000}
   if(held&&keep.length===0){
    review.summary='本轮只审关键姿态与节奏。仅检测到细化候选，已暂缓，请结合画面核对。'
    review.verdict='证据不足'
   }
-  if(d.memory?.enabled&&d.memory.client){
+  if(!cloud&&d.memory?.enabled&&d.memory.client){
    try{
     const hints=await localLibrary('memory/match',{...d.memory,query:[brief,...keep.map(q=>q.title)].join(' '),view:opts.view,style:opts.style,stage:phase.scope==='unknown'?'blocking':phase.scope,start:a,end:b},meta)
     const matches=(hints.items||[]).slice(0,3)
@@ -77,7 +88,7 @@ const publicStudio=(()=>{
     }
    }catch{}
   }
-  if(!region&&opts.view==='FPP'){
+  if(!cloud&&!region&&opts.view==='FPP'){
    try{review.cameraSummary=cameraNote(await camera(meta,(p,s)=>job.progress(87+p*.12,s)),a,b)}catch{review.cameraSummary='此画面无法可靠分离背景位移。'}
   }
   if(!region)remember(id,review)

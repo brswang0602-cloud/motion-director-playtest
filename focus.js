@@ -78,6 +78,7 @@
    show(F(frame)+'　拖框选中想复审的部位',[['取消框选',()=>endDraw(true)]])
   }else if(notice){
    const {text,q,progress}=notice,buttons=[]
+   if(progress!=null&&mdModels.running())buttons.push(['停止送审',mdModels.cancel])
    if(q&&issues.includes(q))buttons.push([progress==null?'查看详情':'查看框选',()=>reveal(q)])
    if(progress==null)buttons.push(['关闭',()=>{notice=null;status()}])
    show(text,buttons,progress)
@@ -285,16 +286,17 @@
   fields.start.oninput=fields.end.oninput=preview
   form.oninput=()=>feedback('')
   preview()
+  let routing=null
   api('history').then(cap=>{
    if(!form.isConnected)return
-   const engines=[['browser','本机 · 框内运动分析']]
+   const engines=[['browser','本机 · 框内运动分析'],...mdModels.options()]
    fields.engine.replaceChildren()
    if(!engines.length)throw Error('未连接 AI 服务。可以先保存批注，接入后从反馈卡再次复审。')
    for(const [key,name] of engines)fields.engine.add(new Option(name,key))
-   const preference=previous?.engine||model?.request?.engine
+   const preference=mdModels.active()
    if(engines.some(x=>x[0]===preference))fields.engine.value=preference
    if(running())throw Error('这条片段还有一次复审进行中。可以先保存批注，完成后再送审。')
-   send.disabled=false;fields.engine.disabled=false
+   send.disabled=false;fields.engine.disabled=false;routing=mdModels.ask(form,true)
   }).catch(e=>{
    if(!form.isConnected)return
    if(!fields.engine.value||fields.engine.value==='检测中…')fields.engine.replaceChildren(new Option('仅本机',''))
@@ -310,6 +312,8 @@
    if(submit&&(send.disabled||running())){feedback('请稍候再试，或先保存本地批注。');return}
    // A completed request is a snapshot. Preserve its conclusion and linked
    // cards when changing the question or starting another independent pass.
+   let route={}
+   if(submit&&routing)try{route=routing()}catch(e){feedback(e.message);return}
    const first=previous?.state==='local'||previous?.state==='failed'
    const item=first?q:{src:'框选',status:'pending',category:'pose',marks:[]}
    if(!issues.includes(item))issues.push(item)
@@ -323,7 +327,7 @@
    issues.sort((a,b)=>a.frame-b.frame)
    if(!running())notice=null
    dialog.close();store();markers();reveal(item);status()
-   if(submit)submitRegion(clip,item,{frame,rect,start,end,intent,stage,engine,memory:memory?.params(),view:model?.request?.view||'',style:model?.request?.style||''})
+   if(submit)submitRegion(clip,item,{frame,rect,start,end,intent,stage,engine,...route,memory:memory?.params(),view:model?.request?.view||'',style:model?.request?.style||''})
    else msg('框选批注已保存 · 可在反馈卡编辑或发起复审')
   }
  }
@@ -338,7 +342,7 @@
   const a=q.region
   a.production=result.production
   a.memoryUsed=result.memoryUsed||[];window.motionMemory?.refresh()
-  a.state='done';a.verdict=result.verdict||'证据不足';a.summary=(result.summary||'')+(result.reminders?.length?'\n经验参考　'+result.reminders.join(' / '):'')
+  a.state='done';a.verdict=result.verdict||'证据不足';a.summary=(result.cloud?result.model+' · ':'')+(result.summary||'')+(result.reminders?.length?'\n经验参考　'+result.reminders.join(' / '):'')
   q.title=a.verdict+' · '+a.intent.replace(/\s+/g,' ').slice(0,23)+(a.intent.length>23?'…':'')
   q.observation='动作意图　'+a.intent+(a.production?'\n制作阶段　'+productionUI.label(a.production)+' · '+a.production.reason:'')+'\n复审结论　'+a.verdict+(a.summary?'。'+a.summary:'')
   const extra=[]
