@@ -351,7 +351,7 @@ function cards(fresh=false){
   $('scroll').scrollTop=0
   $('summary').innerHTML=model?'<details><summary>'+ico('scan-eye')+'审片概览 · 分析 '+model.framesSeen+' 帧'+ico('chevron-down')+'</summary><p>'+esc(model.summary)+'</p><p>'+esc(model.model)+' · '+model.reviewRanges.map(([a,b])=>F(a)+'–'+F(b)).join(' / ')+'</p>'+(model.reminders?.length?'<p class="memRef">经验库复核提示 · 请对照本片判断</p>'+model.reminders.map(x=>'<p>'+esc(x)+'</p>').join(''):'')+(model.batchSummaries||[]).map(b=>'<p>'+range(b)+'　'+esc(b.summary)+'</p>').join('')+(m.id==='study'&&!m.review?'<p>这条记录由模型实际生成。送审时未告知异常部位与帧号，视频为人工设置了局部动作错误的测试片。</p>':m.id==='demo'&&!m.review?'<p>AI 实测发现 1 处停帧。另外两条标为「示范」的意见用于演示批注，不计入模型结果。</p>':'')+'</details>':'<details><summary>'+ico('activity')+'已在本机解析 '+m.count+' 帧'+ico('chevron-down')+'</summary><p>画面变化曲线包含镜头和特效影响，无法直接代表关节速度。点击「开始 AI 审片」审查表演和动作。</p></details>'
  }
- if(fresh&&model)$('summary').insertAdjacentHTML('afterbegin',mdModels.receipt(model))
+ if(fresh&&model&&window.mdRounds){$('summary').insertAdjacentHTML('afterbegin',mdModels.receipt(model));mdRounds.bind(model)}
  let items=present.filter(q=>tab==='all'||q.status===tab)
  $('cards').innerHTML=''
  if(!items.length){
@@ -363,7 +363,7 @@ function cards(fresh=false){
   const stills=[...new Set([q.frame===q.start?Math.max(0,q.frame-1):q.start,q.frame,q.frame===q.end?Math.min(m.count-1,q.frame+1):q.end])].sort((a,b)=>a-b)
   const evidence=expanded&&sketchAt(q,q.frame-1)&&sketchAt(q,q.frame+1)?sketchStrip(q):'<div class="evidence">'+stills.map(f=>'<button data-still="'+f+'" title="定位到 '+F(f)+'" class="'+(q.frame===f?'hero':'')+'"><img src="'+frameURL(f)+'" alt=""><b>'+F(f)+'</b></button>').join('')+'</div>'
   const btn=(k,txt,icon='')=>'<button class="'+k+'">'+ico(icon)+txt+'</button>'
-  card.innerHTML='<div class="cardhead"><span class="badge dot">'+cats[q.category]+'</span><span class="fnums">'+range(q)+'</span><div class="grow"></div>'+(q.status==='accepted'?'<span class="accept">已采纳</span>':q.status==='ignored'?'已忽略':q.src==='AI'?'AI · '+esc(q.confidence)+'置信':esc(q.src))+ico(expanded?'chevron-up':'chevron-down')+'</div>'+(q.reviewer?'<div class="mdBy">'+esc(q.reviewer)+'</div>':'')+'<h3>'+esc(q.title)+'</h3>'+(expanded?
+  card.innerHTML='<div class="cardhead"><span class="badge dot">'+cats[q.category]+'</span><span class="fnums">'+range(q)+'</span><div class="grow"></div>'+(q.status==='accepted'?'<span class="accept">已采纳</span>':q.status==='ignored'?'已忽略':q.src==='AI'?'AI · '+esc(q.confidence)+'置信':esc(q.src))+ico(expanded?'chevron-up':'chevron-down')+'</div>'+(q.reviewer?'<div class="mdBy">'+esc(q.reviewer)+'</div>':'') +(window.mdRounds?.badge(q)||'')+'<h3>'+esc(q.title)+'</h3>'+(expanded?
    evidence+guideButtons(q)+(q.observation?'<p>'+esc(q.observation)+'</p>':'')+(q.advice?'<div class="opinion"><strong>修改建议</strong>'+esc(q.advice)+'</div>':'')+(q.check?'<p class="acceptance">复核　'+esc(q.check)+'</p>':'')+
    '<div class="ops">'+btn('replay','回放','play')+btn('edit','编辑','square-pen')+'<div class="grow"></div>'+(q.status==='pending'?btn('ignore','忽略')+btn('take','采纳','check'):btn('restore','撤回','undo-2'))+'</div>':'')
   card.onclick=e=>{
@@ -377,7 +377,7 @@ function cards(fresh=false){
    if(b.dataset.preview){previewAction(q,b.dataset.preview);if(innerWidth<=920)el('.screen').scrollIntoView({block:'start'});return}
    if(b.className==='replay'){
     if(takeMode)setMode('suggest')
-    lo=Math.max(0,q.start-4);hi=Math.min(m.count-1,q.end+4)
+    lo=q.evidenceRange?.[0]??Math.max(0,q.start-4);hi=q.evidenceRange?.[1]??Math.min(m.count-1,q.end+4)
     loop=true;go(lo);speed=.5;$('speed').value='.5';toggle()
    }else if(b.className==='edit'){if(takeMode)setMode('suggest');edit(q)}
    else{
@@ -474,11 +474,11 @@ click('ai',async()=>{
  try{
   stop();const last=model?.request||{}
   const sel=(label,key,options)=>'<label>'+label+'<select name="'+key+'">'+options.map(([k,text])=>'<option value="'+k+'" '+(k===last[key]?'selected':'')+'>'+text+'</option>').join('')+'</select></label>'
-  modal('动作审片','<form><div class="row">'+sel('视角','view',[['自动','自动识别'],['TPP','第三人称'],['FPP','第一人称'],['特写','局部特写']])+sel('风格','style',[['写实','写实'],['偏卡通','偏卡通'],['风格化','风格化']])+'</div><label>动作意图与审片重点<textarea name="brief" rows="3" maxlength="1400" placeholder="例如，这版是 Blocking，只看关键 Pose 和节奏。">'+esc(last.brief)+'</textarea></label><div class="row"><label>入点（从 F0 起）<input type="number" name="start" min="0" max="'+(m.count-2)+'" value="'+lo+'" required></label><label>出点（含）<input type="number" name="end" min="1" max="'+(m.count-1)+'" value="'+hi+'" required></label></div><details class="mdChecks"><summary>专业审片要点 · 来自拉片库</summary><p id="mdPinHint"></p><button type="button" id="mdOpenGuide">浏览拉片练习</button></details><p id="estimate" class="reviewIntro"></p><p class="reviewDetail">意图用于识别阶段和匹配经验。自动检查可见运动，表演意图、手指细节和 Pose 审美请人工复核。'+(model?'本次会更新自动草稿，已采纳和手动意见保留。':'')+'</p>'+action('开始审片')+'</form>')
+  modal('动作审片','<form><div class="row">'+sel('视角','view',[['自动','自动识别'],['TPP','第三人称'],['FPP','第一人称'],['特写','局部特写']])+sel('风格','style',[['写实','写实'],['偏卡通','偏卡通'],['风格化','风格化']])+'</div><label>动作意图与审片重点<textarea name="brief" rows="3" maxlength="1400" placeholder="例如，这版是 Blocking，只看关键 Pose 和节奏。">'+esc(last.brief)+'</textarea></label><div class="row"><label>入点（从 F0 起）<input type="number" name="start" min="0" max="'+(m.count-2)+'" value="'+lo+'" required></label><label>出点（含）<input type="number" name="end" min="1" max="'+(m.count-1)+'" value="'+hi+'" required></label></div><details class="mdChecks"><summary>专业审片要点 · 来自拉片库</summary><p id="mdPinHint"></p><div class="mdRuleList" id="mdRuleList"></div><button type="button" id="mdOpenGuide">浏览拉片练习</button></details><p id="estimate" class="reviewIntro"></p><p class="reviewDetail">意图用于识别阶段和匹配经验。自动检查可见运动，表演意图、手指细节和 Pose 审美请人工复核。'+(model?'本次会更新自动草稿，已采纳和手动意见保留。':'')+'</p>'+action('开始审片')+'</form>')
   const form=el('dialog form')
   productionUI.connect(form,form.elements.brief)
   const memory=window.motionMemory?.connect(form,form.elements.brief)
-  const routing=mdModels.ask(form);window.mdLearn.update()
+  const routing=mdModels.ask(form);window.mdLearn.bind(form)
   const estimate=()=>{
    const n=+form.elements.end.value-form.elements.start.value+1
    $('submit').disabled=n<2
@@ -515,7 +515,7 @@ async function historyList(){
  }
 }
 click('history',()=>historyList().catch(warn))
-click('help',()=>modal('审片说明 · 公开测试版','<div class="reviewDetail"><b>从样片开始</b><p>点击片名切换两条测试片。首条是预先制作的审片示例，橙线标出建议姿态。点「看修改效果」查看连帧示意，拖动原片透明度进行比较。</p><b>测试自己的片段</b><p>右上角导入，或将文件拖到网页。推荐桌面 Chrome 或 Edge，使用 H.264 MP4，兼容部分 MOV。上限 512 MB、60 秒、1,200 帧。以原片 F0 起算，静音回放。</p><b>本机分析的范围</b><p>「开始 AI 审片」在当前浏览器检查单人姿态和帧间节奏。选第一人称时测量前后景位移。遮挡、多人和镜头运动都会干扰判断。画心框只用于构图参考。识别不确定时先核对 Pose 与节奏。点选制作阶段可改判。</p><b>云端与拉片库</b><p>点击「模型设置」授权 OpenRouter 或配置个人多图接口。可添加多个模型，同一批画面独立审片、分别计费。服务需支持浏览器跨域请求。选择「拉片库」可设定审片重点；笔记不会自动上传。</p><b>审片与交付</b><p>空格播放，左右键逐帧，G 连帧，I 和 O 设定范围。S 画改，B 对照，R 试演。切到「问题」后选画笔、箭头、圈选或轨迹。N 记录经验，M 听写。框选复审可量目标区域的运动变化，适合检查局部停顿或突跳。</p><b>数据与分享</b><p>分享网址仅分享工具。选择云端模型并确认后，将向所选服务发送截图、审片意图和规则，另行勾选才能发送匹配的经验。凭证仅在当前网页内存中使用。听写由浏览器提供，可能使用其在线服务。导出的反馈单含原片截图，发送前请核对。</p><p class="footnote">示范为 Xbot 跑步动作的渲染与测试改编。<a href="./credits.txt" target="_blank" rel="noopener">组件与许可</a></p></div>'))
+click('help',()=>modal('审片说明 · 公开测试版','<div class="reviewDetail"><b>从样片开始</b><p>点击片名切换两条测试片。首条是预先制作的审片示例，橙线标出建议姿态。点「看修改效果」查看连帧示意，拖动原片透明度进行比较。</p><b>测试自己的片段</b><p>右上角导入，或将文件拖到网页。推荐桌面 Chrome 或 Edge，使用 H.264 MP4，兼容部分 MOV。上限 512 MB、60 秒、1,200 帧。以原片 F0 起算，静音回放。</p><b>本机分析的范围</b><p>「开始 AI 审片」在当前浏览器检查单人姿态和帧间节奏。选第一人称时测量前后景位移。遮挡、多人和镜头运动都会干扰判断。画心框只用于构图参考。识别不确定时先核对 Pose 与节奏。点选制作阶段可改判。</p><b>云端与拉片库</b><p>多轮复审先抽查，再按疑点独立复看连续帧。标记为待核的意见请先看原片。点击「盲测」可以用内置片段或自建标准答案测查漏报与误报。</p><p>点击「模型设置」授权 OpenRouter 或配置个人多图接口。可添加多个模型，同一批画面独立审片、分别计费。服务需支持浏览器跨域请求。选择「拉片库」可设定审片重点；笔记不会自动上传。</p><b>审片与交付</b><p>空格播放，左右键逐帧，G 连帧，I 和 O 设定范围。S 画改，B 对照，R 试演。切到「问题」后选画笔、箭头、圈选或轨迹。N 记录经验，M 听写。框选复审可量目标区域的运动变化，适合检查局部停顿或突跳。</p><b>数据与分享</b><p>分享网址仅分享工具。选择云端模型并确认后，将向所选服务发送截图、审片意图和规则，另行勾选才能发送匹配的经验。凭证仅在当前网页内存中使用。听写由浏览器提供，可能使用其在线服务。导出的反馈单含原片截图，发送前请核对。</p><p class="footnote">示范为 Xbot 跑步动作的渲染与测试改编。<a href="./credits.txt" target="_blank" rel="noopener">组件与许可</a></p></div>'))
 document.addEventListener('keydown',e=>{
  if(dialog.open||$("mdPrefs").open||!m||e.target.matches('input:not([type=range]),textarea,select'))return
  let k=e.key.toLowerCase()

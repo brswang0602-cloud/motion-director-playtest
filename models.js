@@ -180,14 +180,14 @@
  }
 
 
- const titles={quick:'快速抽查 · 最多 8 帧',standard:'重点复核 · 最多 24 帧',exact:'逐帧精审 · 最多 240 帧'}
+ const titles={director:'多轮复审 · 自动选段并核对前后帧',quick:'快速抽查 · 最多 8 帧',standard:'重点复核 · 最多 24 帧',exact:'逐帧精审 · 最多 240 帧'}
  const notices='所有推理均使用所选服务的个人额度。请先确认拥有素材外发权限。'
  function ask(form,region=false){
   const f=form.elements
   let area=document.createElement('div')
   area.className='mdChoose'
   area.innerHTML=(region?'':'<div class="mdControls"><label>审片模型<select name="engine"></select></label><button type="button" class="box" id="mdSetup">配置模型</button></div>')+
-    '<div class="mdScope" hidden><label>检查范围<select name="depth">'+Object.entries(titles).map(([k,v])=>'<option value="'+k+'"'+(k===(region?'standard':'quick')?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+    '<div class="mdScope" hidden><label>检查范围<select name="depth">'+Object.entries(titles).filter(([k])=>!region||k!=='director').map(([k,v])=>'<option value="'+k+'"'+(k===(region?'standard':'quick')?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
     '<div class="mdCompare"></div><div class="mdReceipt"></div>'+
     '<label class="mdMemOpt"><input type="checkbox" name="sendMemory"> 同时发送匹配的本机经验（最多 3 条）</label>'+
     '<label class="mdConsent"><input type="checkbox" name="permit"> 同意发送以上画面、意图与审片规则，并使用所选账号的 API 额度</label></div>'
@@ -239,11 +239,11 @@
     if(selection.length>3)throw Error('一次最多选三个模型。')
     if(selection.some(i=>!configs.has(i)))throw Error('请重新选择模型。')
     const details={start:+f.start.value,end:+f.end.value,...(region?{frame}:{} )}
-    const {frames,batches}=visionReview.plan(m,details,f.depth.value)
+    const {frames,batches,maxCalls,maxFrames}=visionReview.plan(m,details,f.depth.value)
     const total=selection.length*batches.length
-    receipt.innerHTML='<b>每个模型 '+frames+' / '+(details.end-details.start+1)+' 帧 · 共 '+total+' 次请求</b><br>'+
+    receipt.innerHTML=(maxCalls?'<b>每个模型先看 '+frames+' 帧，再选最多 '+(maxCalls-batches.length)+' 段连续复核</b><br>初筛、专项筛选、独立复核、归并意见。复核只取所选区间内的画面，可能附局部放大。<br><b>全部模型合计最多 '+(maxFrames*selection.length)+' 张图（含重复） · '+(maxCalls*selection.length)+' 次请求</b><br>':'<b>每个模型 '+frames+' / '+(details.end-details.start+1)+' 帧 · 共 '+total+' 次请求</b><br>')+
      selection.map(id=>{const p=configs.get(id);return esc(label(p))+' · '+esc(new URL(p.root).host)}).join('<br>')+
-     '<details><summary>查看帧号与费用说明</summary><div class="mdFrameList">'+batches.map(a=>a.map(F).join(' ')).join('<br>')+'</div>只发送原片截图和文字，不含音轨。各服务按实际令牌、图片和输出计费。'+(selection.some(id=>configs.get(id).vendor==='router')?'OpenRouter 将画面转给相应模型服务商。':'')+notices+'</details>'
+     '<details><summary>查看'+(maxCalls?'初筛':'')+'帧号与费用说明</summary><div class="mdFrameList">'+batches.map(a=>a.map(F).join(' ')).join('<br>')+'</div>只发送原片截图和文字，不含音轨。各服务按实际令牌、图片和输出计费。'+(selection.some(id=>configs.get(id).vendor==='router')?'OpenRouter 将画面转给相应模型服务商。':'')+notices+'</details>'
     return true
    }catch(e){receipt.textContent=e.message;return false}
   }
@@ -277,13 +277,13 @@
   const ctl=new AbortController(),signal=ctl.signal
   aborter=ctl
   const batches=[],done=[],failed=[],usage={calls:0,tokens:0}
-  const refs=window.mdLearn.choose(input)
+  const refs=window.mdLearn.choose(input,!!d.blind)
   try{
    for(const [i,p] of selected.entries()){
     if(signal.aborted)throw Error('已停止送审。已发出的请求可能计费。')
     try{
      const result=await visionReview.run({meta,opts:input,mode:d.depth,getFrame,progress:(v,s)=>progress((i*100+v)/selected.length,providers[p.vendor][0]+' · '+s),
-      rules:refs.map(o=>o.rule),memories:d.sendMemory?memories:[],signal,request:adapter(p,usage)})
+      rules:refs.map(o=>window.mdLearn.rule(o)),memories:d.sendMemory?memories:[],signal,request:adapter(p,usage)})
      result.model=label(p)
      for(const q of result.issues)q.reviewer=label(p)
      done.push(result)
@@ -298,14 +298,14 @@
    const conflict=new Set(scans.map(x=>x.stage)).size>1
    const production=conflict?undefined:scans[0]
    for(const r of done)if(r.partialFailure)failed.push(r.model+' · '+r.partialFailure)
-   const summaries=done.map(r=>({name:r.model,count:r.issues.length,frames:r.framesSeen,summary:r.summary,stage:r.production?.stage}))
+   const summaries=done.map(r=>({name:r.model,count:r.issues.length,frames:r.framesSeen,summary:r.summary,stage:r.production?.stage,director:r.director,reviewRanges:r.reviewRanges}))
    const issues=done.flatMap(r=>r.issues).sort((a,b)=>a.frame-b.frame)
    const multi=selected.length>1
    const summary=multi?('完成 '+done.filter(r=>!r.partialFailure).length+' / '+selected.length+' 个模型。相同帧范围，独立审查，按来源列出。'+(failed.length?'部分请求未完成。':'')):first.summary
    return {...first,production,conflict,issues,model:multi?'多模型对比':first.model,summary,cloud:true,
-    sources:refs.map(o=>o.title),usage,failed,compared:multi?summaries:[],
+    sources:refs.map(o=>o.title),ruleURLs:refs.map(o=>o.url),usage,failed,compared:multi?summaries:[],
     batchSummaries:done.flatMap(r=>r.batchSummaries.map(b=>({...b,summary:(multi?r.model+' · ':'')+b.summary}))),
-    verdict:issues.length?'需调整':failed.length?'证据不足':first.verdict}
+    verdict:issues.length?(issues.some(q=>q.evidenceState!=='candidate')?'需调整':'证据不足'):failed.length?'证据不足':first.verdict}
   }finally{aborter=null}
  }
  function receipt(r){
@@ -313,13 +313,13 @@
   const n=r.reviewEnd-r.reviewStart+1
   if(!r.cloud){
    if(r.model==='既有审片示例'||r.engine==='example'||!Number.isFinite(r.poseFrames))return ''
-   return '<div class="mdLimit">本机初筛 · '+(r.poseScanned?'人体关键点 '+r.poseFrames+' / '+r.framesSeen+' 帧':'只检测画面变化')+'<br>未核验手部接触与镜头表意</div>'
+   return '<div class="mdLimit">本机初筛 · '+(r.poseScanned?'人体关键点 '+r.poseFrames+' / '+r.framesSeen+' 帧':'只检测画面变化')+'<br>未核验手部接触与镜头表意</div>'+mdRounds.receipt(r)
   }
-  return '<div class="mdLimit cloud">云端 · '+esc(r.model)+'<br>有效返回覆盖 '+r.framesSeen+' / '+n+' 帧'+(r.usage?.tokens?' · '+r.usage.tokens.toLocaleString()+' tokens':'')+
+  return '<div class="mdLimit cloud">云端 · '+esc(r.model)+'<br>'+(r.compared?.length?'单模型最多覆盖 ':'有效返回覆盖 ')+r.framesSeen+' / '+n+' 帧'+(r.usage?.tokens?' · '+r.usage.tokens.toLocaleString()+' tokens':'')+
    (r.conflict?'<p>模型对制作阶段判断不一，请手动确认阶段。</p>':'')+
    (r.compared||[]).map(s=>'<details><summary>'+esc(s.name)+' · '+s.frames+' 帧 · '+s.count+' 条</summary>'+(s.stage?'阶段建议 '+esc(s.stage)+' · ':'')+esc(s.summary)+'</details>').join('')+
    (r.failed||[]).map(s=>'<p>未完成 · '+esc(s)+'</p>').join('')+
-   '<details><summary>核实帧号与参考规则</summary>'+r.reviewRanges.map(a=>a[0]===a[1]?F(a[0]):F(a[0])+'–'+F(a[1])).join('、')+'<br>'+r.sources.map(esc).join(' / ')+'</details></div>'
+   '<details><summary>核实帧号与参考规则</summary>'+r.reviewRanges.map(a=>a[0]===a[1]?F(a[0]):F(a[0])+'–'+F(a[1])).join('、')+(r.compared?.length?'（覆盖最多的模型）':'')+'<br>'+r.sources.map(esc).join(' / ')+'</details></div>'+mdRounds.receipt(r)
  }
  function setupMain(){
   $('mdPrefs').addEventListener('keydown',e=>e.stopPropagation())
@@ -328,6 +328,6 @@
  }
  addEventListener('pagehide',()=>{aborter?.abort();configs.clear();picked='browser';resetSecret()})
  addEventListener('pageshow',e=>{if(e.persisted){$('mdPrefs').close();change()}})
- window.mdModels={setupMain,ask,run,receipt,options:()=>safeList().map(p=>[p.id,p.name]),active:()=>picked,cancel:()=>aborter?.abort(),running:()=>!!aborter}
+ window.mdModels={profile:id=>safeList().find(p=>p.id===id),configure:cb=>settings(cb),setupMain,ask,run,receipt,options:()=>safeList().map(p=>[p.id,p.name]),active:()=>picked,cancel:()=>aborter?.abort(),running:()=>!!aborter}
 })()
 

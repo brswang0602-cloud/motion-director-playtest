@@ -74,11 +74,12 @@ async function pose(ctx,worker,img,box){
  if(size<Math.min(img.width,img.height)*.059||size>Math.min(img.width,img.height)*.83)return null
  return {points,hip,shoulder,size}
 }
+const minimumCrop=(w,h)=>Math.min(w,h)*.78
 function personBox(person,w,h){
  const full=Math.max(w,h)
  if(!person)return [(w-full)/2,(h-full)/2,full]
  const c=center(person.hip,person.shoulder)
- const len=Math.min(full,Math.max(person.size*5.3,Math.min(w,h)*.78,
+ const len=Math.min(full,Math.max(person.size*5.3,minimumCrop(w,h),
      ...person.points.filter(p=>p[2]>.33).map(p=>Math.max(Math.abs(p[0]-c[0]),Math.abs(p[1]-c[1]))*2.3)))
  return [clamp(c[0]-len/2,Math.min(0,w-len),Math.max(0,w-len)),
          clamp(c[1]-len/2,Math.min(0,h-len),Math.max(0,h-len)),len]
@@ -391,7 +392,9 @@ async function refineLoop({rows,w,h,fps},input,worker,getFrame){
  if(!probe.size)return null
  const people=[...probe].map(i=>rows[i].pose).filter(Boolean)
  if(people.length<3)return null
- const side=Math.min(Math.max(w,h),Math.ceil(Math.max(Math.min(w,h)*1.10,median(people.map(p=>p.size))*4.4)/32)*32)
+ // Use the tracker’s existing minimum crop. Otherwise the frame dimensions
+ // dominate the torso estimate and shrink the very endpoints being checked.
+ const side=Math.min(Math.max(w,h),Math.ceil(Math.max(minimumCrop(w,h),median(people.map(p=>p.size))*4.4)/32)*32)
  const mid=[w/2,h/2],c=mid.map((v,k)=>{
   const coord=median(people.map(p=>center(p.hip,p.shoulder)[k]))
   return Math.abs(coord-v)<side*.12?v:coord
@@ -448,6 +451,7 @@ window.publicAnalyze=async function(meta,opts={},getFrame,progress=()=>{}){
     }catch{failed=true;worker.close();worker=null}
    }
    rows.push({f,time:meta.times?.[f]??f/fps,gray:grayFrame,delta,pose:person})
+   opts.onMotion?.({f,gray:grayFrame,delta,person,attempted:!!worker})
    if(performance.now()-tick>110||f===end||f===start){
     progress(5+Math.round(90*rows.length/count),(worker?'姿态与节奏':'帧间变化')+' · '+rows.length+' / '+count+' 帧')
     tick=performance.now()
@@ -456,12 +460,17 @@ window.publicAnalyze=async function(meta,opts={},getFrame,progress=()=>{}){
   progress(96,'核对连续姿态与重复节拍')
   const data={rows,opts,w,h,roi,region,fps,failed,scanned,recognized}
   const result=review(data)
-  if(!worker||!recognized||result.issues.length)return result
+  // A detected hold or framing issue does not resolve a separate limb anomaly.
+  if(!worker||!recognized||result.issues.some(q=>q.category==='pose'))return result
   let recheck=null
   try{recheck=await refineLoop(data,input,worker,getFrame)}catch{/* Primary pass is complete. */}
   if(!recheck)return result
   const retry=review({...data,rows:recheck.rows,recognized:recheck.rows.filter(r=>r.pose).length})
-  return {...(retry.issues.length?retry:result),poseRechecked:recheck.count}
+  // Refinement must not displace an earlier finding through the issue cap
+  // or temporal deduplication. Keep the primary review if that happens.
+  const retained=result.issues.every(q=>retry.issues.some(r=>r.category===q.category&&r.frame===q.frame&&r.title===q.title))
+  const improved=retained&&retry.issues.length>result.issues.length
+  return {...(improved?retry:result),poseRechecked:recheck.count}
  }finally{worker?.close()}
 }
 })()

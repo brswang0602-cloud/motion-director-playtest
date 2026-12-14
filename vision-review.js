@@ -1,6 +1,6 @@
 'use strict'
-// The same deterministic plan is used for consent, extraction and the coverage
-// receipt. A vendor never chooses URLs, frame ranges, tools or a second model.
+// The browser controls frame selection. Director mode preflights a fixed scout
+// pass plus a bounded allowance for independent, contiguous follow-ups.
 ;(()=>{
  const limits={quick:8,standard:24,exact:240}
  const framestr=f=>'F'+String(f).padStart(3,'0')
@@ -22,6 +22,13 @@
   return result
  }
  function plan(meta,opts={},mode='standard'){
+  if(mode==='director'){
+   if(opts.rect!=null)fail('框选复审请用重点复核或逐帧精审。')
+   const scout=plan(meta,opts,'standard')
+   const size=(opts.end??meta.count-1)-(opts.start??0)+1
+   const groups=size<2?0:Math.min(3,Math.ceil(size/8))
+   return {...scout,maxCalls:scout.batches.length+groups,maxFrames:scout.frames+groups*Math.min(size,8)}
+  }
   if(!Object.hasOwn(limits,mode))fail('请选择快速、标准或逐帧审片。')
   const size=meta.count,start=Number(opts.start??0),end=Number(opts.end??size-1)
   if(![size,start,end].every(Number.isInteger)||size>1200||start<0||start>end||end>=size)fail('请检查送审起止帧。')
@@ -134,6 +141,22 @@
   'issues 为 0 至 3 条独立问题。相同问题只写一次。每条必须有 frame (本批实际原帧号整数)，category (pose/rhythm/space)，level (structure/animation/polish)，confidence (高/中/低)，title (概括问题)，observation (可见证据)，advice (一句明确可执行的动画调整)，check (一句复核标准)。接触失效、穿插、机位、剪影、重心与主要节奏一律为 structure。若无法确定是否符合，写证据不足并说明原因。',
   '能定位时附 box [左,上,右,下]，如有明确建议方向附 arrow [[起点x,起点y],[终点x,终点y]]。有把握画改姿势时再加 sketch 对象，含 subject (部位)、note (改法，最多14字)、why (意图，最多14字)、lines (1至4条折线，每条是2至10个[x,y]点的数组)。只画建议轮廓或动势线。所有坐标在原始全画面内归一化到0至1，左上角为原点。没有把握可省略图示。'
  ].join('\n')
+ const topics={contact:'手与道具接触',foot:'脚底支撑',occlusion:'视野与遮挡',camera:'构图与机位',cut:'切镜衔接',balance:'重心与支撑',silhouette:'动作线与剪影',timing:'节奏与间距',overlap:'传力与跟随',acting:'表演意图',pose:'关键姿势'}
+ function specialist(opts,pass){
+  const subject=opts.view==='FPP'?'以第一人称检查前景与镜头叠加、画心占用的起止、双手和道具的整体剪影，分清机位移动和角色运动。':
+   opts.view==='TPP'?'以第三人称逐镜分开核对全身支撑、手与道具的相对位置和局部切入时的视线连续性。':
+   opts.view==='特写'?'按局部特写核对手势轮廓、接触先后和有效画幅内的表演，不臆测画外身体。':
+   '先辨认景别与视角。近景注意画心遮挡和手势，远景核对支撑足、重心与镜头调度。'
+  const focus=opts.stage==='polish'?'主动作成立后检查末端稳定、跟随衰减和局部漂移。':
+   opts.stage==='animation'?'兼顾动作弧线、传力先后、重叠与间距。':
+   '优先查构图、接触、关键姿势与节拍。阶段不确定时不把次级细节列为必改。'
+  return [pass==='scout'?'初筛与专项检查。先检查所有画面，再单独核查接触与遮挡，分别记录不同成因。':
+   '独立连续复核。仅根据本批原帧重新建立意图、时序与可见证据。局部放大只为辅助辨认，不暗示一定存在问题。请分别核查接触、遮挡及其他独立问题。',
+   subject,focus,
+   '每条 issue 可附 topic，限 '+Object.keys(topics).join('/')+'，并尽量标出 box。接触缺口和前景遮挡必须分别归类。',
+   pass==='scout'?'可另附顶层 watch 数组（0至3项），每项含本批原始帧号 frame、topic、可选 box。即使没有确诊问题，也可指出值得连续观察的转折或接触时刻。watch 不作为缺陷。':''
+  ].filter(Boolean).join('\n')
+ }
  function promptFor(meta,opts,batch,rules,memories){
   const stage=member(opts.stage,['layout','blocking','animation','polish'])?opts.stage:'unknown'
   const fps=finite(meta.fps)&&meta.fps>0?meta.fps:null
@@ -150,11 +173,12 @@
    '仅供参考的素材描述 '+JSON.stringify(data)
   ].filter(Boolean).join('\n')
  }
+ const validBox=b=>Array.isArray(b)&&b.length===4&&b.every(unit)&&b[2]>b[0]&&b[3]>b[1]
  function locate(q,flags){
   const marks=[]
   const b=q.box
   if(b!=null){
-   if(Array.isArray(b)&&b.length===4&&b.every(unit)&&b[2]>b[0]&&b[3]>b[1])
+   if(validBox(b))
     marks.push({type:'circle',color:'red',points:[b.slice(0,2),b.slice(2)]})
    else flags.drawing=true
   }
@@ -176,7 +200,7 @@
   return {marks,plan:{kind:'pose',offset:0,label:note||'建议姿势',sketch:{subject,note,why,strokes}}}
  }
  const core=/接触|脱离|悬空|穿插|穿模|错位|滑步|滑移|脚底|支撑|剪影|负形|视线|构图|视点|景别|镜头|机位|遮挡|画心|切镜|分切|出画|重心|关键姿势|关键[ ]?pose/i
- function parse(text,batch,flags){
+ function parse(text,batch,flags,pass){
   if(typeof text!=='string'||text.length>50000)fail('模型未返回有效的审片文本。')
   const raw=text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim()
   if(raw==='NO_IMAGES')fail('模型没有取得画面，请核对模型的多图能力。')
@@ -209,6 +233,7 @@
    const level=q.category==='space'||core.test(title+' '+observation)?'structure':q.level
    const confidence=q.confidence==='高'&&(batch.length<2||ranges(batch).length>1)?'中':q.confidence
    return {frame,start:Math.max(a,group[0]),end:Math.min(b,group[1]),level,category:q.category,confidence,
+    ...(pass&&member(q.topic,Object.keys(topics))?{topic:q.topic}:{}),
     title,observation,advice,check,...locate(q,flags)}
   })
   if(!issues.length&&reply.verdict==='需调整')fail('模型指出有问题但未返回定位帧，请缩小范围复核。')
@@ -219,11 +244,14 @@
    const reason=clean(reply.scan.reason,80)
    if(batch.length>=3&&/(?:F|第)\s*\d+/i.test(reason))scan={stage,confidence,reason:validateRefs(reason)}
   }
-  return {summary,issues,scan,verdict:issues.length?'需调整':reply.verdict==='符合'?'符合':'证据不足'}
+  const watch=pass==='scout'&&Array.isArray(reply.watch)?reply.watch.slice(0,3)
+    .filter(w=>object(w)&&has(w.frame)&&member(w.topic,Object.keys(topics)))
+    .map(w=>({frame:w.frame,topic:w.topic,box:validBox(w.box)?w.box:null})):[]
+  return {summary,issues,scan,watch,verdict:issues.length?'需调整':reply.verdict==='符合'?'符合':'证据不足'}
  }
- async function run({meta,opts={},mode='standard',getFrame,progress=()=>{},request,rules=[],memories=[],signal}){
+ async function runPass({meta,opts={},mode='standard',getFrame,progress=()=>{},request,rules=[],memories=[],signal},pass){
   const {frames,batches}=plan(meta,opts,mode)
-  const flags={},issues=[],batchSummaries=[],scans=[]
+  const flags={},issues=[],batchSummaries=[],scans=[],watch=[]
   const reviewStart=Number(opts.start??0),reviewEnd=Number(opts.end??meta.count-1)
   const completed=[],total=reviewEnd-reviewStart+1
   let confirmed=true,partialFailure=''
@@ -238,9 +266,10 @@
     }
     check(signal)
     progress(Math.round(92*(completed.length+batch.length*.25)/frames),label+' · 正在复核 '+batch.length+' 张画面')
-    const result=await request({system,prompt:promptFor(meta,opts,batch,rules,memories),images,signal})
+    const prompt=promptFor(meta,opts,batch,rules,memories)+(pass?'\n'+specialist(opts,pass):'')
+    const result=await request({system,prompt,images,signal})
     check(signal)
-    parsed=parse(result,batch,batchFlags)
+    parsed=parse(result,batch,batchFlags,pass)
    }catch(e){
     check(signal)
     if(!completed.length||e?.name==='AbortError')throw e
@@ -251,10 +280,11 @@
    // A request can be billed even when the reply fails validation. Only
    // commit frame coverage and annotations from fully validated replies.
    completed.push(...batch)
+   watch.push(...parsed.watch)
    Object.assign(flags,batchFlags)
    if(parsed.scan)scans.push(parsed.scan)
    if(parsed.verdict!=='符合')confirmed=false
-   for(const item of parsed.issues)if(!issues.some(q=>q.frame===item.frame&&q.title===item.title))issues.push(item)
+   for(const item of parsed.issues)if(pass||!issues.some(q=>q.frame===item.frame&&q.title===item.title))issues.push(item)
    batchSummaries.push({start:batch[0],end:batch.at(-1),summary:(ranges(batch).length>1?'抽查 '+batch.length+' 帧 · ':'')+parsed.summary})
   }
   const scan=scans.length&&scans.every(v=>v.stage===scans[0].stage)?scans[0]:null
@@ -270,8 +300,208 @@
   issues.sort((a,b)=>a.frame-b.frame)
   progress(100,partialFailure?'视觉复核未完成，已保留有效批次':'视觉复核完成')
   return {summary,issues,framesSeen:sent,detailFrames:sent,reviewRanges,reviewStart,reviewEnd,verdict,
+   ...(pass?{watch,completed,batchNotes:batchSummaries,drawingWarning:!!flags.drawing}:{}),
    ...(partialFailure?{partialFailure}:{}),
    batchSummaries:batches.length===1?[]:batchSummaries,...(scan?{production:scan}:{}),model:'云端视觉审片'}
+ }
+ // Older JSON providers may omit optional topic and watch fields. Classify
+ // the title first so mentioning a hand in an occlusion note does not turn it
+ // into a second contact finding.
+ function topicOf(q){
+  if(q.topic)return q.topic
+  const infer=s=>{
+   if(/遮挡|遮蔽|覆盖画|视野|挡住|挡脸|挡镜/.test(s))return 'occlusion'
+   if(/脚|足|滑步|落地|踏地/.test(s))return 'foot'
+   if(/接触|接取|握持|脱手|穿插|穿模|离手|悬空|没握|未握|抓空|间隙/.test(s))return 'contact'
+   if(/切镜|切换|跳切|分切|转场/.test(s))return 'cut'
+   if(/构图|裁切|机位|运镜|视线|画幅|裁出|贴边|景别|出画/.test(s))return 'camera'
+   if(/重心|平衡|支撑/.test(s))return 'balance'
+   if(/剪影|负形|动作线/.test(s))return 'silhouette'
+   if(/节奏|间距|停顿|过快|节拍/.test(s))return 'timing'
+   if(/重叠动作|跟随|传力|余动/.test(s))return 'overlap'
+  }
+  return infer(q.title)||infer(q.observation)||(q.category==='rhythm'?'timing':'pose')
+ }
+ function issueBox(q){
+  const mark=q.marks.find(m=>m.type==='circle')
+  return mark?mark.points.flat():null
+ }
+ function paddedRect(box){
+  if(!validBox(box))return
+  const [x,y,r,b]=box
+  const w=Math.min(1,Math.max(.15,(r-x)*1.65)),h=Math.min(1,Math.max(.18,(b-y)*1.65))
+  // No inset for a nearly full-frame mark, where the second view would only
+  // be a smaller copy. Smaller marks get clearance for movement on both sides.
+  if(w*h>.66)return
+  return [Math.max(0,Math.min(1-w,(x+r-w)/2)),Math.max(0,Math.min(1-h,(y+b-h)/2)),w,h]
+ }
+ function selectWindows(meta,opts,first,limit){
+  const {reviewStart:a,reviewEnd:b,completed}=first
+  const len=Math.min(8,b-a+1),windows=[],seen=new Set(completed)
+  const priority={contact:105,foot:89,occlusion:90,camera:74,cut:85,balance:78,silhouette:75,timing:76,overlap:54,acting:72,pose:70}
+  const intent=clean(opts.brief||opts.intent,1400)
+  const focus=topicOf({title:intent,observation:''})
+  const candidates=[...first.issues.map(q=>({frame:q.frame,topic:topicOf(q),box:issueBox(q),detail:q.level!=='structure'})),
+   ...first.watch.map(w=>({...w,hint:true}))].map(c=>{
+    const fpp=opts.view==='FPP'&&['occlusion','camera','silhouette'].includes(c.topic)
+    const tpp=opts.view==='TPP'&&['contact','foot','balance'].includes(c.topic)
+    const later=c.detail&&!['animation','polish'].includes(opts.stage)
+    const vote=priority[c.topic]+(fpp?24:tpp?12:0)+(focus!=='pose'&&focus===c.topic?25:0)
+    return {...c,vote:vote+(c.box?3:0)-(c.hint?13:0)-(later?32:0)}
+  })
+  const source=meta.diff?.length===meta.count?meta.diff:meta.motion
+  const motion=f=>f>a&&finite(source?.[f])?Math.max(0,source[f]):0
+  const peak=Math.max(0,...span(a,b).map(motion))
+  // Rank across ALL scout batches. Prefer a single continuous window around
+  // neighbouring findings over isolated repeats of the same transition.
+  while(windows.length<limit){
+   let best
+   for(let start=a;start+len-1<=b;start++){
+    const end=start+len-1,center=(start+end)/2
+    if(windows.some(w=>Math.min(end,w.end)-Math.max(start,w.start)+1>2))continue
+    const hits=candidates.filter(c=>start<=c.frame&&c.frame<=end&&!windows.some(w=>w.start<=c.frame&&c.frame<=w.end))
+    const weight=c=>c.vote-2*Math.abs(c.frame-center)
+    hits.sort((x,y)=>weight(y)-weight(x))
+    const top=hits[0]
+    let score,reason,rect
+    if(top){
+     const other=new Set(hits.map(c=>c.topic)).size-1
+     score=100+weight(top)+Math.min(12,other*6)
+     reason=topics[top.topic]+' · '+framestr(top.frame)
+     rect=paddedRect(top.box||hits.find(c=>c.topic===top.topic&&c.box)?.box)
+    }else{
+     // Even if a model reports no issues, independently inspect high-change
+     // transitions and gaps in temporal coverage. Motion is not a diagnosis.
+     const frames=span(start,end)
+     const unseen=frames.filter(f=>!seen.has(f)).length
+     const strength=peak?Math.max(...frames.map(f=>motion(f)/peak*(1-Math.abs(f-center)/len))):0
+     const spread=windows.length?Math.min(...windows.map(w=>Math.abs(start-w.start)))/(b-a+1):1-Math.abs(center-(a+b)/2)/(b-a+1)
+     score=unseen*2+strength*14+spread*9
+     reason=strength>.65?'画面变化较大，核查转折':unseen?'补查抽帧间隔':'独立核查连续动作'
+    }
+    if(!best||score>best.score)best={score,window:{start,end,reason,...(rect?{rect}:{})}}
+   }
+   if(!best)break
+   windows.push(best.window)
+   for(const f of span(best.window.start,best.window.end))seen.add(f)
+  }
+  return windows
+ }
+ function related(x,y){
+  if(x.topic!==y.topic||Math.abs(x.frame-y.frame)>4)return false
+  const side=q=>q.title.match(/([左右])(?:侧)?(?:手|脚|足|臂|掌|腿)/)?.[1]
+  if(side(x)&&side(y)&&side(x)!==side(y))return false
+  const a=issueBox(x),b=issueBox(y)
+  if(a&&b&&[0,1].some(k=>Math.max(a[k],b[k])-Math.min(a[k+2],b[k+2])>.15))return false
+  if(x.title===y.title||['contact','occlusion','foot','cut'].includes(x.topic))return true
+  // Broad labels such as "pose" do not by themselves identify the same fault.
+  const shared=new Set()
+  for(let i=1;i<x.title.length;i++){
+   const pair=x.title.slice(i-1,i+1)
+   if(y.title.includes(pair))shared.add(pair)
+  }
+  return shared.size>=2
+ }
+ function contradictory(a,b){
+  const pairs=[[/间隙|离开|分离|未接触|悬空|脱离/,/穿插|穿模|贯穿/],
+   [/过早|太早|提前过多/,/过晚|太晚|滞后/],[/过快|太快/,/过慢|太慢/],[/过高|太高/,/过低|太低/]]
+  return pairs.some(([x,y])=>x.test(a.title)&&y.test(b.title)||y.test(a.title)&&x.test(b.title))
+ }
+ function reconcile(first,follow,windows){
+  const groups=[]
+  const observations=[...first.map(q=>({q})),...follow]
+  for(const entry of observations){
+   const q=entry.q
+   q.topic=topicOf(q)
+   if(['contact','foot','occlusion','camera','cut','balance','silhouette'].includes(q.topic))q.level='structure'
+   const w=entry.window
+   const group=groups.find(g=>g.every(p=>related(p.q,q)&&
+     (!w||p.window||w.start<=p.q.frame&&p.q.frame<=w.end)))
+   if(group)group.push(entry)
+   else groups.push([entry])
+  }
+  const issues=groups.map(g=>{
+   const scout=g.find(e=>!e.window),second=g.find(e=>e.window)
+   const primary=second||scout
+   const q=primary.q
+   const w=second?.window||windows.find(v=>v.start<=q.frame&&q.frame<=v.end)
+   const conflict=g.some((e,i)=>g.slice(i+1).some(p=>contradictory(e.q,p.q)))
+   const uncertain=g.some(({q})=>q.confidence==='低'||/待核实|无法确认|不能确定|不确定|难以判断|证据不足/.test(q.title+' '+q.observation))
+   const state=conflict||uncertain||!second?'candidate':scout?'confirmed':'new'
+   const why=conflict?'两次判断有冲突，需人工核对。':uncertain?'证据有限，请核查原片。':
+    state==='confirmed'?'初筛与连续复核指向同一问题。':state==='new'?'连续复核新增，待人工确认。':
+    w?'连续复核未复现初筛意见。':'初筛疑点，尚无独立复核。'
+   const evidenceFrames=[...new Set(g.map(e=>e.q.frame))].sort((a,b)=>a-b)
+   return {...q,level:g.some(e=>e.q.level==='structure')?'structure':q.level,
+    confidence:state==='candidate'?'低':q.confidence,evidenceState:state,evidenceReason:why,evidenceFrames,
+    evidenceRange:w?[w.start,w.end]:null,
+    ...(conflict?{evidenceConflict:g.map(e=>({frame:e.q.frame,title:e.q.title,observation:e.q.observation}))}:{})}
+  }).sort((a,b)=>a.frame-b.frame)
+  return {issues,merged:observations.length-issues.length}
+ }
+ async function runDirector(job,budget){
+  const {meta,opts={},signal,progress=()=>{}}=job
+  const director={scout:[],windows:[],calls:0,sent:0,merged:0,confirmed:0,candidate:0,new:0}
+  const request=payload=>{
+   check(signal)
+   const n=payload.images.length
+   if(director.calls>=budget.maxCalls||director.sent+n>budget.maxFrames)fail('本次送审已达确认的上限。')
+   director.calls++;director.sent+=n
+   return job.request(payload)
+  }
+  const first=await runPass({...job,mode:'standard',request,progress:(p,s)=>progress(p*.43,'初筛 · '+s)},'scout')
+  check(signal)
+  director.scout=first.completed
+  const {reviewStart,reviewEnd}=first
+  const seen=new Set(first.completed),follow=[],scans=[]
+  const summaries=first.batchNotes.map(b=>({...b,summary:'初筛 · '+b.summary}))
+  let partialFailure=first.partialFailure,drawingWarning=first.drawingWarning
+  if(first.production)scans.push(first.production)
+  progress(45,'对照视角与制作阶段，筛选复核片段')
+  const windows=partialFailure?[]:selectWindows(meta,opts,first,budget.maxCalls-budget.batches.length)
+  for(const [i,w] of windows.entries()){
+   check(signal)
+   const subsection={...opts,start:w.start,end:w.end,frame:undefined,rect:w.rect}
+   const label='连续复核 '+(i+1)+' / '+windows.length
+   const tick=(p,s)=>progress(46+50*(i+p/100)/windows.length,label+' · '+s)
+   let result
+   try{
+    // Do not pass scout findings, watch tags, previous replies, model stage
+    // guesses or the selection rationale into the independent second read.
+    result=await runPass({...job,opts:subsection,mode:'exact',request,progress:tick},'verify')
+   }catch(e){
+    check(signal)
+    if(e?.name==='AbortError')throw e
+    const pending=windows.slice(i).map(v=>framestr(v.start)+'–'+framestr(v.end)).join('、')
+    partialFailure=label+' 失败，未完成 '+pending+'。'+(clean(e?.message,180)||'缺少有效复核结果。')
+    break
+   }
+   if(result.drawingWarning)drawingWarning=true
+   if(result.production)scans.push(result.production)
+   for(const f of result.completed)seen.add(f)
+   director.windows.push(w)
+   follow.push(...result.issues.map(q=>({q,window:w})))
+   summaries.push(...result.batchNotes.map(b=>({...b,summary:'连续复核 · '+b.summary})))
+  }
+  check(signal)
+  progress(97,'合并相同发现，标记待核意见')
+  const {issues,merged}=reconcile(first.issues,follow,director.windows)
+  director.merged=merged
+  for(const q of issues)director[q.evidenceState]++
+  const reviewRanges=ranges([...seen].sort((a,b)=>a-b))
+  const total=reviewEnd-reviewStart+1
+  const summary=['有效复核覆盖 '+seen.size+' / '+total+' 帧。',partialFailure||'',
+    issues.length?'两轮一致 '+director.confirmed+' 条，复核新增 '+director.new+' 条，待核 '+director.candidate+' 条。':'缺少可定位的修改项，不能据此判定通过。',
+    seen.size<total?'其余帧未核实。':'',drawingWarning?'部分图示坐标无效，已略去图示。':''].join('')
+  const scan=scans.length&&scans.every(x=>x.stage===scans[0].stage)?scans[0]:null
+  progress(100,partialFailure?'部分复核未完成，已保留有效批次':'已整理复核证据')
+  return {director,issues,summary,reviewStart,reviewEnd,reviewRanges,framesSeen:seen.size,detailFrames:seen.size,
+   batchSummaries:summaries,verdict:director.confirmed||director.new?'需调整':'证据不足',
+   ...(partialFailure?{partialFailure}:{}),...(scan?{production:scan}:{}),model:'云端视觉审片'}
+ }
+ async function run(job){
+  if(job.mode==='director')return runDirector(job,plan(job.meta,job.opts,'director'))
+  return runPass(job)
  }
  window.visionReview=Object.freeze({plan,run})
 })()

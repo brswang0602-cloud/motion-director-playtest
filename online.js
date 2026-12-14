@@ -50,7 +50,8 @@ const publicStudio=(()=>{
     refs=(hit.items||[]).slice(0,3)
    }catch{}
   }
-  const result=cloud?await mdModels.run({meta,d,input,getFrame:f=>url(f,id),progress:job.progress,memories:refs.map(r=>[r.rule,r.caution].filter(Boolean).join(' / '))}):await publicAnalyze(meta,input,f=>url(f,id),(p,s)=>job.progress(p*.87,s))
+  const result=cloud?await mdModels.run({meta,d,input,getFrame:f=>url(f,id),progress:job.progress,memories:refs.map(r=>[r.rule,r.caution].filter(Boolean).join(' / '))}):region?await publicAnalyze(meta,input,f=>url(f,id),(p,s)=>job.progress(p*.87,s)):await localRounds.run(meta,input,f=>url(f,id),(p,s)=>job.progress(p*.87,s))
+  if(!cloud&&!region)result.ruleURLs=window.mdLearn.choose(input).map(o=>o.url)
   if(refs.length){
    result.memoryUsed=refs.map(r=>r.id)
    try{await localLibrary('memory/used',{...d.memory,ids:result.memoryUsed},meta)}catch{}
