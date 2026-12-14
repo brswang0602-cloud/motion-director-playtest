@@ -1,0 +1,146 @@
+#library{gap:6px}
+#memCount{background:#3a3028;color:#ffb686;padding:2px 5px;border-radius:5px;font:11px var(--mono)}
+#actionBar #quickMemory,#memMic,#briefMic{border:1px solid #855436;background:#3d2e25;color:#ffbe91}
+#actionBar #quickMemory:hover,#memMic:hover,#briefMic:hover{background:#553b2c}
+dialog:has(#captureNote),dialog:has(#memLibrary),dialog:has(#editMem){width:min(740px,96vw);max-height:94dvh;padding:20px 24px 17px;border-color:#42434b;background:#1c1e23;scrollbar-width:thin}
+dialog:has(#memLibrary){width:min(810px,96vw)}
+dialog:has(#editMem){width:min(620px,96vw)}
+#captureNote,#memLibrary,.memConnect,#editMem{--soft:#a5acb8;--orange:#ffaf7c;--fresh:#6ee3c2;overflow-wrap:anywhere;color:#e4e7ee}
+#captureNote button,#memLibrary button,.memConnect button{height:30px;font-size:12px;gap:5px}
+#captureNote button svg,#memLibrary button svg,.memConnect button svg{width:15px;height:15px}
+.mm-head,.mm-source,.mm-assist,.mm-speak,.mm-tabs,.mm-bottom,.memMeta,.memTags,.memOps,.mm-stats,.mm-search,#memConfirm,#memPolish{display:flex;align-items:center;gap:9px;min-width:0}
+.mm-head,.mm-source{margin:0 0 13px}
+.mm-person{max-width:50%;white-space:normal;text-overflow:ellipsis;overflow:hidden;color:#d6d9e4;background:#2b2d35;border:1px solid #3c404a}
+.mm-person svg{opacity:.65}
+.mm-source{background:#14161a;border:1px solid #30333b;border-radius:10px;padding:8px 11px;gap:13px}
+.mm-source img{width:101px;height:55px;object-fit:cover;border-radius:5px;display:block}
+.mm-source>div{min-width:0;flex:1}
+.mm-source>div div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;margin-top:4px;color:#caced8}
+.mm-source b{color:var(--orange);font:600 15px var(--mono);margin-right:9px}
+.mm-source span,.mm-speak span,.mm-assist span,.mm-foot,#memTotal,#memNotice{font-size:11.5px;color:var(--soft)}
+.mm-tabs{gap:4px}
+.mm-tabs button{color:#b9bfca;padding:0 12px}
+.mm-tabs button[aria-pressed=true],#memTrial.on{color:#ffb881;background:#493223}
+.mm-speak{margin:12px 0 8px}
+.mm-speak small{background:none;color:#999eae;font:11px var(--mono);padding:0;white-space:nowrap}
+#memMic[aria-pressed=true],#briefMic[aria-pressed=true]{background:#592d30;color:#ffa797;border-color:#a74b48}
+.mm-speak [aria-pressed=true]:before{display:block;content:'';width:7px;height:7px;background:#ff7569;border-radius:50%}
+#memRaw{min-height:85px;margin:0;padding:11px 13px;background:#13151a;font-size:14px;border-radius:8px;line-height:1.65}
+#memRaw:focus{border-color:#ff9e64;outline:1px solid #ff9e6426}
+#memRaw::placeholder,#captureNote textarea::placeholder{color:#8b91a1}
+.mm-assist{margin:13px 0 2px}
+.mm-assist b{color:var(--fresh);font-size:12px}
+.mm-assist b:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 6px 2px 0;background:currentColor}
+#memRedo{color:#adb6c6}
+#memAI,#memRun,.memOps .warm,#memConfirm .warm{color:var(--orange);background:#403025}
+#memPolish,#memConfirm{background:#3a3027;border:1px solid #654530;border-radius:8px;color:#ffe0c2;padding:8px 10px;margin:6px 0;font-size:12px;flex-wrap:wrap}
+#memConfirm span,#memPolish span{flex:1;min-width:130px}
+#memPolish select,.mm-bottom select,.mm-search select{width:auto;margin:0;height:33px;padding:0 10px;font-size:12px}
+#memRun,#memConfirm .warm{background:#684226;color:#ffdfc4}
+.mm-review{display:grid;grid-template-columns:.92fr 1.15fr;gap:12px}
+.mm-review label{color:#c7d1d7;font-weight:500;font-size:12px;margin-top:5px;min-width:0}
+.mm-review textarea{font-weight:400;line-height:1.65;min-height:72px;border:1px solid #37414b;border-radius:8px}
+#memNote{background:#26231f;border-color:#504138;color:#ffd2a9}
+#memRule{background:#192426;border-color:#314344;color:#d4f1e9}
+#memDetails{margin:10px 0 4px}
+#memDetails summary,.memCard summary,.memConnect summary{cursor:pointer;font-size:12px;color:#afb6c4;line-height:1.8}
+#memDetails summary:hover,.memCard summary:hover,.memConnect summary:hover{color:white}
+.mm-bottom{padding:12px 0 4px;margin-top:12px;border-top:1px solid #31343a;gap:10px}
+.mm-bottom .mm-sync,.memConnect label{display:inline-flex;align-items:center;gap:5px;margin:0}
+#memSave{font-size:13px!important;padding:0 16px;height:35px!important}
+#memNotice{line-height:1.6;margin-top:4px}
+#memError,.memAlert{font-size:12px;color:#ffa697;padding:7px 0}
+.mm-stats{padding:11px 14px;border-radius:9px;background:#24272e;color:#b9bdc7;font-size:12px;gap:18px;flex-wrap:wrap}
+.mm-stats b{font:600 17px var(--mono);color:var(--fresh);margin-right:2px}
+.mm-stats span:nth-child(2) b{color:#ffbc83}
+.mm-stats span:nth-child(3){margin-left:auto}
+#memLead{color:#ffb88b;background:#453226}
+.mm-search{margin:14px 0 10px}
+.mm-search input[type=search]{margin:0;min-width:60px;flex:1;height:36px}
+.mm-search select,#memTrial{height:35px;background:#2b2e37;border:1px solid #3e424e}
+#memFilter{border-bottom:1px solid #343640;padding:0 0 9px}
+#memRows{min-height:150px;max-height:clamp(160px,calc(93dvh - 325px),670px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 4px 4px 0}
+.memCard{margin:11px 0 0;padding:12px 16px 11px;border-radius:11px;background:#23262d;border:1px solid #363943}
+.memCard h3{margin:6px 0;font-size:15px;line-height:1.5}
+.memMeta{color:#abb2c0;font-size:11px;gap:10px;flex-wrap:wrap}
+.memMeta b{font-weight:550;color:#96dec9;background:#1c3934;border-radius:5px;padding:2px 6px}
+.memMeta b.mt-pending{background:#493427;color:var(--orange)}
+.memMeta b.mt-archived{color:#b5bac8;background:#393b44}
+.memMeta button{font:11px var(--mono);color:#ffb88b;height:25px!important}
+.memRule,.memLimit{line-height:1.7;font-size:13px;color:#dae0eb}
+.memLimit{color:#adb6c6;font-size:12px;margin:4px 0}
+.memTags{margin:10px 0 7px;gap:6px;flex-wrap:wrap}
+.memTags span{display:inline-block;padding:2px 7px;border-radius:5px;background:#30333c;color:#ced3de;font-size:11px}
+.memCard details p,.mm-quote{white-space:pre-line;font-size:12px;margin:5px 0;color:#cad1df}
+.mm-quote{padding:11px 12px;background:#16181c;border-radius:7px;max-height:120px;overflow:auto}
+.memOps{border-top:1px solid #393c45;margin-top:9px;padding-top:9px;gap:5px;flex-wrap:wrap}
+.memOps button{color:#c2c7d1;background:#30333b;padding:0 10px}
+.memOps .good,.memOps button[aria-pressed=true]{color:#89efcf;background:#264339}
+.memOps .bad,.memOps button[data-act=down][aria-pressed=true]{color:#ffa596;background:#562a2e}
+.memOps button:hover{filter:brightness(1.2)}
+.mm-empty{display:grid;place-content:center;text-align:center;padding:50px 12px;font-size:12px;gap:9px;color:#abb2c1}
+.mm-empty strong{color:#ebeef3;font-size:15px}
+.memWhy,#memLibrary p.memWhy{font-size:12px;line-height:1.8;color:var(--fresh)}
+.mm-foot{margin:8px 0 0}
+.memConnect{font-size:12px;line-height:1.65;margin:9px 0}
+.memConnect .mm-speak{margin:0 0 9px}
+.memConnect #memMatches{font-size:11px;color:#b2b6c2;max-height:105px;overflow:auto}
+.memConnect summary{color:var(--fresh)}
+.memConnect .mm-foot{margin-top:2px;font-size:11px}
+.memConnect #regionRemember{margin-left:auto;color:var(--orange)}
+@media(max-width:1060px){#library,#export,#import{padding:0 8px}#library b{display:none}#actionBar:has(#takeBar:not([hidden])) #takeLabel{max-width:145px}}
+@media(max-width:840px){#actionBar:has(#takeBar:not([hidden])) #takeLabel{display:none}}
+@media(max-width:660px){#import span,#library svg{display:none}#actionBar{flex-wrap:wrap}#actionBar .blurb{display:none}#memRows{max-height:none;overflow:visible}
+ dialog:has(#captureNote),dialog:has(#memLibrary),dialog:has(#editMem){padding:14px}
+ .mm-review{grid-template-columns:1fr;gap:0}.mm-review textarea{min-height:57px}.mm-source img{width:68px;height:42px}
+ .mm-source{flex-wrap:wrap;gap:8px}.mm-person{max-width:100%}.mm-source .mm-person{max-width:42%;font-size:10px!important}
+ .mm-stats,.mm-bottom,.mm-head,.mm-tabs,.memMeta,.mm-assist,.mm-search{flex-wrap:wrap;gap:5px}
+ .mm-stats span:nth-child(3){margin:0 auto}.mm-tabs button{padding:0 6px}#memRaw{min-height:76px}
+ .mm-speak span{font-size:10px}#memTotal{display:none}.mm-head .mm-person{max-width:48%}.mm-search select{max-width:86px}
+ .mm-sync{min-width:120px}.memOps button,.mm-assist button{padding:0 7px}
+}
+@media(max-width:405px){#actionBar button{font-size:11px;padding:0 5px;gap:3px}#actionBar{padding-left:4px;padding-right:4px}#memFilter button{padding:0 5px;font-size:11px}.mm-source img{display:none}#memSave{margin-left:auto}#captureNote .mm-bottom .grow{display:none}#memSearch{flex-basis:100%}}
+
+#memPackRows{max-height:32vh;overflow:auto;margin-bottom:14px}
+#memPackRows label{display:flex;gap:6px;cursor:pointer;overflow-wrap:anywhere}
+#memPackRows input{flex-shrink:0}
+@media(max-width:660px){#memExchange{padding:0 5px}#memLibrary .mm-head .mm-person{max-width:100%;width:100%;justify-content:flex-start}}
+
+/* Professional reference, separate from the team's own notes. */
+#memLibrary #memCraft{color:#92e5d2;background:#233733}
+#memLibrary #memCraft:hover{background:#2b4840}
+#craftHints{margin:7px 0 2px;font-size:12px;color:#a7dccc}
+#craftHints summary{cursor:pointer;line-height:1.7}
+#craftHints p{margin:5px 0;background:#162523;border-radius:6px;color:#c6ddd6;padding:8px 11px;font-size:12px}
+#craftHints b{color:#84e2c8;font-weight:500}
+dialog:has(#craftBook){width:min(808px,96vw);max-height:94dvh;border-color:#41464c;background:#1b1d22;padding:18px 22px 16px;scrollbar-width:thin}
+#craftBook{display:grid;grid-template-columns:185px minmax(0,1fr);border-block:1px solid #34373d}
+#craftBook nav{padding:6px 14px 14px 0;border-right:1px solid #34373d}
+#craftBook h4{margin:0;color:#939ba9;font-size:11.5px;font-weight:500;letter-spacing:.04em}
+#craftBook nav h4{margin:10px 9px 3px;color:#9da5b1}
+#craftBook nav button{width:100%;justify-content:flex-start;height:28px;color:#d1d6df;font-size:12.5px;text-align:left}
+#craftBook nav button[aria-pressed=true]{background:#493126;color:#ffb888;font-weight:600}
+#craftBook nav button[aria-pressed=true]::after{content:"";margin-left:auto;width:5px;height:5px;background:#ffa46a;border-radius:50%}
+#craftDetail{padding:18px 6px 15px 23px;display:flex;flex-direction:column;min-width:0}
+#craftDetail h2{margin:3px 0 4px;font-size:21px;font-weight:600}
+#craftDetail p{margin:4px 0 13px;font-size:13.5px;line-height:1.8;color:#d1d5de}
+#craftDetail .craftIntro{border-bottom:1px solid #373941;margin-bottom:14px}
+.craftIntro span{font:12px/1.6 var(--mono);color:#80e3c9}
+.craftExample{padding:12px 16px;margin:0 0 16px;border-left:3px solid #ffa668;border-radius:3px 9px 9px 3px;background:#30251f}
+#craftBook .craftExample h4{color:#ecaf86}
+.craftExample strong{display:block;font-size:16px;font-weight:550;line-height:1.8;letter-spacing:.02em;margin-top:2px;color:#ffcb9e}
+.craftSources{margin-top:auto;border-top:1px solid #34373d;padding-top:10px;display:flex;gap:4px 13px;align-items:baseline;flex-wrap:wrap}
+.craftSources a{font-size:11.5px;color:#a7b5cb;line-height:1.8;text-decoration:none}
+.craftSources a:hover{text-decoration:underline;color:white}
+.craftFoot{display:flex;align-items:center;margin-top:12px}
+#craftBook #craftPick{display:none}
+@media(max-width:660px){
+ dialog:has(#craftBook){padding:14px}
+ #craftBook{display:block}
+ #craftBook nav{display:none}
+ #craftBook #craftPick{display:block;margin:10px 0 0;color:#ffc196;border-color:#564034}
+ #craftDetail{padding:12px 1px}
+ #craftDetail p{font-size:13px}
+ #craftDetail .craftExample strong{font-size:14px}
+ #memLibrary #memCraft{padding-inline:6px}
+}

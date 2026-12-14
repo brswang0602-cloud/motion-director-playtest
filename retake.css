@@ -1,0 +1,24 @@
+#actionBar{display:flex;align-items:center;gap:7px;padding:6px 15px;background:#181a1f;border-top:1px solid #31343a}
+#actionBar button{border:1px solid #40444d;background:#272b33;color:#e6e8ee;font-size:12px;height:28px}
+#actionBar button svg{width:15px;height:15px}
+#actionBar button:hover{border-color:#aeb3be}
+#actionBar #retake{background:#ff9756;color:#20160d;border-color:#ffb285;font-weight:650}
+#actionBar #retake.on{color:#ffcd9b;background:#43301d;border-color:#895937}
+#takeBar{display:flex;align-items:center;gap:10px;width:100%;min-width:0;color:#ffe0bc;font-size:12px}
+#takeLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ghostAlpha{accent-color:#ff9c51;width:clamp(58px,8vw,116px);height:6px}
+#takeBar label{display:flex;gap:6px;align-items:center;white-space:nowrap;color:#bdd1e0}
+#alphaValue{width:30px;font:11px var(--mono)}
+#takeAB{touch-action:none;user-select:none}
+#actionBar .blurb{font-size:11px;color:#959ca9;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#actionBar:has(#takeBar:not([hidden])) .blurb,#actionBar:has(#takeBar:not([hidden]))>.grow{display:none}
+#actionBar:has(#retake[hidden]) .blurb{display:none}
+#actionBar:has(#takeBar:not([hidden])) #focusReview{display:none}
+@media(max-width:1180px){#actionBar{padding:5px 9px}#actionBar button{padding:0 6px;gap:4px}#takeBar{gap:6px}}
+@media(max-width:660px){#takeLabel{display:none}#actionBar .blurb{font-size:10px}#takeBar label{font-size:11px}}
+@media(max-width:470px){#actionBar{gap:4px}#actionBar button{padding:0 6px;font-size:11px}#takeBar{gap:4px}#ghostAlpha{width:49px}#actionBar:has(#takeBar:not([hidden])) svg{display:none}#takeBar label{gap:2px}#actionBar .blurb{display:none}}
+@media(max-width:366px){#takeAnchor{display:none}}
+.markerOption{display:flex;width:100%;padding:10px;margin-top:8px;gap:12px;background:#282c33;text-align:left;height:auto;white-space:normal;justify-content:flex-start}
+.markerOption .dot{white-space:nowrap;color:#bcc4d1;font-size:12px;flex-shrink:0}
+#actionBar #centerGuide[aria-pressed=true]{background:#25443f;color:#c9faee;border-color:#54978b}
+@media(max-width:545px){#actionBar:has(#takeBar:not([hidden])){flex-wrap:wrap}#actionBar:has(#takeBar:not([hidden])) #takeBar{order:1;flex-basis:100%}#actionBar:has(#takeBar:not([hidden])) #retake{margin-left:auto}}

@@ -1,0 +1,75 @@
+#guideBar{min-height:39px;background:#182426;display:flex;align-items:center;gap:9px;border-top:1px solid #2c3d3f;padding:4px 18px;color:#b1f6e2;font-size:12px}
+#guideHint{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#guideBar button{height:26px;padding:0 7px;font-size:11px;color:#e1e9e7;background:#ffffff0d;touch-action:none;user-select:none}
+#guideBar button:hover{background:#ffffff20}
+#guideValue{white-space:nowrap;font:12px var(--mono)}
+#guideRange{width:clamp(70px,9vw,135px);accent-color:#55e1c0;height:6px;cursor:pointer}
+#duo{position:absolute;inset:0;width:100%;height:100%;background:#101116}
+.screen.paired .lens,.screen.paired #pens,.screen.guided #pens,.screen.paired #gateView{display:none}
+.screen.guided .modes button.on{color:#97f2dc;background:#26756666}
+#gateView{left:128px;right:auto;width:auto}
+#gateView.on,#cameraToggle.on{color:#65dfc6}
+#cameraToggle{font:12px -apple-system,sans-serif;gap:5px;margin-right:10px}
+#cameraToggle svg{width:15px}
+#coupling{border:1px solid #364145;background:#1b2226;border-radius:9px;padding:11px 13px;margin-top:12px}
+#coupling summary{color:#cce4e0;font-size:12px}
+#coupling summary b{font:11px var(--mono);color:#abbcc0}
+#coupling p{margin:8px 0 0;font-size:12px;line-height:1.65;color:#bcc4cc}
+#coupling .legendrow{display:flex;gap:5px;margin-top:8px;align-items:center;font-size:11px}
+.legendrow i{padding:2px 7px;background:#344145;border-radius:4px;color:#dbe6e8}
+.legendrow .additive{color:#78efd3;background:#1b4943}.legendrow .oppose{color:#ffb477;background:#4a3426}
+#readings{display:grid;grid-template-columns:1.45fr 1fr 1fr;align-items:center;text-align:right;gap:5px 8px;font:11px var(--mono);padding-top:10px;color:#9da9b1}
+#readings span:nth-child(3n+1){text-align:left;font-family:inherit}
+#curveLabel b{height:2px;width:12px;display:inline-block;margin-left:3px;border-radius:1px}
+.guideBtns{display:flex;align-items:center;gap:6px;margin:10px 0}
+.guideBtns button{height:29px;flex:1;color:#97ecd9;background:#283e3e;border:1px solid #385454;font-size:12px;padding:0 5px}
+.guideBtns button:hover{background:#365a55}.guideBtns svg{width:14px}
+.guideBtns button:first-child{background:#ffffff06;color:#c4cad1;border-color:#44464e}
+#guideReset svg{width:14px}
+#duo{pointer-events:none}
+@media(max-width:1050px){#cameraToggle{margin-right:0}.modes button{padding:0 7px;font-size:11px}#guideBar{padding:4px 8px;gap:6px}.timelabel #count{font-size:10px}}
+@media(max-width:700px){#guideBar{flex-wrap:wrap;justify-content:center}#guideBar .grow{display:none}#guideHint{width:100%;text-align:center}#count{display:none}#gateView{left:102px}.modes button{gap:0;padding:0 6px}.modes button svg{display:none}.legend{gap:7px}.legend #curveLabel{font-size:10px}#guideBar{height:57px}#curveLabel b{width:7px}.timelabel strong{font-size:11px}}
+@media(max-width:920px){
+ body.reviewed footer{order:initial}
+ #gateView{left:119px}
+ .aTitle{padding-top:12px}
+ .aTitle strong{font-size:14px}
+}
+@media(max-width:590px){
+ #compare{padding:0 6px;font-size:11px}#gateView{left:91px;padding:0 7px;font-size:11px}
+}
+
+#guideBar button{white-space:nowrap}
+#guideBar #isolate{color:#d1fff0;background:#2a4544;border:1px solid #38635c}
+#guideBar #isolate.on{background:#e3edea;color:#182426}
+#guideBar #showArc.on{color:#ffd08b;background:#533927}
+#guideBar #showArc:before{content:"";border-top:2px dashed currentColor;width:13px}
+#guideValue{font:11px -apple-system,sans-serif}
+#guideHint{flex:0 1 auto}
+@media(max-width:1200px) and (min-width:921px){
+#guideBar{flex-wrap:wrap;justify-content:center;gap:6px}#guideBar .grow{display:none}#guideHint{width:100%;text-align:center}
+}
+@media(max-width:520px){#guideBar{height:auto;gap:4px;padding:5px 4px}#guideBar button{padding:0 4px;font-size:10px}#guideBar #showArc:before{display:none}#guideRange{width:59px}#guideValue{font-size:10px}}
+
+.evidence.rough button{display:flex;flex-direction:column;gap:0;align-items:stretch;aspect-ratio:1.58;background:#191f22}
+.evidence.rough canvas{width:100%;height:calc(100% - 16px);background:#f4f2ec;object-fit:contain}
+.evidence.rough b{position:static;line-height:16px;padding:0;border-radius:0}
+.evidence.rough .hero{border-color:#7adeca}
+.evidence.rough .hero b{background:#28534d;color:#b3fff0}
+.screen.movable #ink{cursor:move!important}
+
+#guideBar{background:#25221e;color:#ffd7aa;border-color:#403327}
+.screen.guided .modes button.on,#guideBar #editWriting,#guideBar #showArc.on{color:#ffbd75;background:#55391f}
+#guideBar #editWriting{border:1px solid #855731}
+#guideRange{accent-color:#ff9d44}
+#guideBar #isolate{background:#3b3733;border-color:#56493d;color:#f8e7d2}
+#guideBar #isolate.on{background:#f4f2ec;color:#321b14}
+#guideBar #showArc:before{display:none}
+.guideBtns button{color:#ffca8f;border-color:#644830;background:#412f21}
+.guideBtns button:hover{background:#654326}
+.evidence.rough .hero{border-color:#ff9d44}
+.evidence.rough .hero b{background:#623811;color:#ffdfbd}
+#guideBar{gap:6px;padding-inline:10px}
+#guideBar button{padding:0 6px}
+@media(max-width:800px){#guideBar{height:auto;padding:5px;flex-wrap:wrap;justify-content:center}#guideHint{width:100%;text-align:center}#guideBar .grow{display:none}}
+@media(max-width:455px){#guideBar button{padding:0 4px}#guideBar{gap:5px}#guideRange{width:52px}#guideValue{font-size:10px}}

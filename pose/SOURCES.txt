@@ -1,0 +1,17 @@
+Motion Director · Local pose estimation
+
+Google MoveNet SinglePose Lightning, TensorFlow.js v4 model format
+Copyright Google LLC. Apache License 2.0.
+Model: https://www.kaggle.com/models/google/movenet/TfJs/singlepose-lightning/4
+Original files: model.json, group1-shard1of2.bin, group1-shard2of2.bin
+Release URL: https://www.kaggle.com/api/v1/models/google/movenet/tfJs/singlepose-lightning/4/download
+
+TensorFlow.js 4.22.0, TensorFlow.js WASM backend 4.22.0
+Copyright Google LLC. Apache License 2.0.
+Source: https://github.com/tensorflow/tfjs/tree/tfjs-v4.22.0
+Package: https://www.npmjs.com/package/@tensorflow/tfjs/v/4.22.0
+Package: https://www.npmjs.com/package/@tensorflow/tfjs-backend-wasm/v/4.22.0
+Original browser builds: tf.min.js, tf-backend-wasm.min.js, tfjs-backend-wasm*.wasm
+
+Unmodified upstream files. The Apache License text is in LICENSE.txt.
+worker.js and ../analyze.js are application code, separate from these upstream files.

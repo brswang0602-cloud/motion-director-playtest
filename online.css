@@ -1,0 +1,34 @@
+#shareSite{padding:0 12px;flex-shrink:0;font-size:14px}
+#shareSite svg{width:16px;height:16px}
+#shareUrl{font:13px/1.4 var(--mono);letter-spacing:-.2px;width:100%;border:1px solid #414851;background:#15171c;border-radius:8px;padding:12px}
+#modal .reviewDetail{font-size:14px;color:#b4bfca;line-height:1.65}
+#modal .reviewDetail b{color:#8cdec9}
+#modal .reviewDetail a{color:#96ddce}
+#modal .reviewIntro{padding:12px 14px;border:1px solid #345149;border-radius:8px;background:#182925;line-height:1.65;color:#c4e6df;margin:14px 0}
+#modal p{font-size:14px}
+#modal form>label,.phaseSheet{font-size:14px}
+#modal select,#phaseChoice{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#a2a9b2 50%),linear-gradient(135deg,#a2a9b2 50%,transparent 50%);background-position:calc(100% - 13px) center,calc(100% - 9px) center;background-size:4px 4px;background-repeat:no-repeat;padding-right:24px}
+#phaseChoice{width:auto;font-size:13px;padding-left:8px}
+#phaseBar{font-size:13px}
+#phaseBar button,#phasePriority{font-size:12px}
+#note{font-size:12px}
+#example{background:#294136;color:#a6ead2}
+#help{flex-shrink:0}
+#stage,#duo{background-color:#0a0b0d}
+#modal label textarea,#modal input:not([type=checkbox]){font-size:14px}
+#modal .footnote{font-size:12px;color:#a6abb8}
+#modal .actions{flex-wrap:wrap}
+#cards p{font-size:14px}
+#cards .opinion{font-size:14px}
+#cards .acceptance{font-size:13px}
+#summary .memRef{border-top:1px solid #343942;padding-top:8px}
+#shareSite svg{stroke-width:1.8}
+#shareHint{font-size:13px;color:#9bdcc9}
+#modal .onlineVersion{font-size:12px;color:#ffab7d}
+@media(min-width:921px){.brand{font-size:18px}header .rule{margin:0 4px}#history{max-width:31%;flex-shrink:2}#help{width:30px}}
+@media(max-width:1140px){#shareSite span{display:none}#shareSite{padding:0;width:35px}}
+@media(max-width:810px){#shareSite{padding:0;width:33px}#history{max-width:36%}#history #filename{min-width:0}#example{flex-shrink:0}}
+@media(max-width:660px){#shareSite{width:31px}#export span,#import span{display:none}#import,#export{padding:0 9px}#history{max-width:unset;flex:1}header>.grow{display:none}#history svg,#history small{flex-shrink:0}#phaseBar .row{flex-wrap:wrap}#phaseChoice{max-width:161px}}
+@media(max-width:450px){#shareSite{width:30px}#history #example{display:none}#import,#export{width:33px;padding:0}#import{display:inline-flex}header{gap:5px}#library span{display:none}.brand img{width:25px}#library{padding:0 8px}#phaseBar{margin-inline:9px}#modal .actions button{font-size:13px}}
+@media(max-width:450px){#library svg{display:block}#library{width:32px;flex-shrink:0}#library b{display:none}}
+@media(max-width:400px){.brand img{width:22px}#filename{max-width:clamp(60px,30vw,120px)}}

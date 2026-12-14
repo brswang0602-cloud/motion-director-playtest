@@ -1,0 +1,11 @@
+Motion Director · 游戏动作审片公开测试版
+
+跑步示例为 Three.js r177 的 Mixamo Xbot 动作渲染，重新布光、调整材质和机位后加入测试异常。网站不分发模型或动画工程。
+https://github.com/mrdoob/three.js/tree/r177/examples/models/gltf
+
+Icons by Lucide — LICENSE-lucide.txt
+LXGW WenKai — LICENSE-wenkai.txt, LICENSE-wenkai-webfont.txt
+mp4box.js — BSD 3-Clause, full notice included in video.js
+MoveNet SinglePose Lightning v4 by Google and TensorFlow.js — Apache 2.0, pose/LICENSE.txt
+https://www.kaggle.com/models/google/movenet
+https://github.com/tensorflow/tfjs

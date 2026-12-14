@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Director · 动作审片测试版</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="在浏览器内检查游戏动画的关键姿势与节奏，逐帧画改并导出带图反馈单。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'; object-src 'none'">
+
+<link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./notes-font.css">
+<script defer src="./icons.js"></script><script defer src="./report.js"></script><link rel="stylesheet" href="./guides.css"><link rel="stylesheet" href="./retake.css"><script defer src="./brush.js"></script><script defer src="./backdrop.js"></script><script defer src="./staging.js"></script><script defer src="./retake.js"></script><script defer src="./sketch.js"></script><script defer src="./guides.js"></script><link rel="stylesheet" href="./production.css"><script defer src="./production.js"></script><script defer src="./video.js"></script><script defer src="./track.js"></script><script defer src="./camera-local.js"></script><script defer src="./local-library.js"></script><script defer src="./analyze.js"></script><script defer src="./online.js"></script><script defer src="./main.js"></script><script defer src="./focus.js"></script>
+<link rel="stylesheet" href="./memory.css"><script defer src="./dictation.js"></script><script defer src="./memory.js"></script>
+<script defer src="./share.js"></script><link rel="stylesheet" href="./online.css"></head>
+<body>
+<header>
+ <div class="brand"><img src="./logo.svg" alt="">Motion Director</div>
+ <i class="rule"></i>
+ <button id="history" class="link" title="打开审片记录"><i data-i="folder-open"></i><span id="filename">动作审片</span><small id="example" hidden>示例</small><i data-i="chevron-down"></i></button>
+ <div class="grow"></div>
+ <button id="help" title="使用说明与快捷键" class="icon"><i data-i="keyboard"></i></button>
+ <button class="box" id="library" title="打开长期记忆库" aria-label="经验库"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h4v16H4zM12 4v16M16 5l4 14"/></svg><span>经验库</span><b id="memCount" hidden></b></button>
+ <button id="shareSite" class="box" aria-label="分享测试网址" title="复制测试网址，视频留在本机"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l4-4a5 5 0 0 0-7-7l-2.3 2.3M14 11a5 5 0 0 0-7.5-.5l-4 4a5 5 0 0 0 7 7l2.3-2.3"/></svg><span>分享网址</span></button>
+ <button class="box" aria-label="导出反馈" title="导出反馈" id="export"><i data-i="download"></i><span>导出反馈</span></button>
+ <button id="import" aria-label="导入视频" title="导入视频，仅保存在此浏览器" class="primary"><i data-i="plus"></i><span>导入视频</span></button>
+ <input id="file" type="file" accept=".mp4,.mov,video/mp4,video/quicktime" hidden>
+</header>
+<main>
+ <section class="bench">
+  <div class="screen">
+   <div id="stage">
+    <canvas id="image"></canvas>
+    <canvas id="ink"></canvas>
+   </div>
+   <canvas id="duo" hidden></canvas>
+   <div class="hud" id="hud"><b id="frame">F000</b><span id="format"></span></div>
+   <div class="modes">
+    <button id="clean" title="原片">原片</button><button id="marked" class="on" title="显示当前帧批注">问题</button><button id="suggest" title="姿势画改 (S)">画改</button><button id="split" title="同步对照 (B)"><i data-i="git-compare"></i>对照</button><button id="onion" title="叠加前后两帧"><i data-i="layers-2"></i>洋葱皮</button>
+   </div>
+   <div id="pens">
+    <button data-tool="select" title="选择或移动批注 (V)"><i data-i="mouse-pointer-2"></i></button>
+    <button data-tool="pen" title="手绘线 (P)"><i data-i="pencil"></i></button>
+    <button data-tool="arrow" title="箭头 (A)"><i data-i="move-up-right"></i></button>
+    <button data-tool="circle" title="圈选 (C)"><i data-i="circle"></i></button>
+    <button data-tool="text" title="文字批注 (T)"><i data-i="type"></i></button>
+    <button data-tool="track" title="标记局部运动轨迹"><i data-i="route"></i></button>
+    <em></em><button id="chooseColor" title="批注颜色"><span></span></button>
+    <div id="palette" hidden><button data-col="red">姿态</button><button data-col="blue">节奏</button><button data-col="green">空间</button></div>
+    <em></em>
+    <button id="undo" title="撤销本帧编辑 (⌘Z)"><i data-i="undo-2"></i></button>
+    <button id="erase" title="删除选中标注，或移除末笔"><i data-i="eraser"></i></button>
+   </div>
+   <button id="gateView" class="square" hidden>取景框</button><button id="compare" title="连续帧对照 (G)" class="square"><i data-i="layout-grid"></i>连帧对照</button><div class="lens"><button id="less" title="缩小"><i data-i="zoom-out"></i></button><button id="reset" title="恢复全景">100%</button><button id="more" title="放大，拖动空白处平移"><i data-i="zoom-in"></i></button></div>
+   <button id="focus" class="square" title="切换大画面 (F)"><i data-i="maximize"></i></button>
+  </div>
+  <div id="actionBar">
+   <button id="quickMemory" title="为当前帧记一条反馈 (N)，按 M 直接听写"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="9" y="2" rx="3" width="6" height="13"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>记反馈</button>
+   <button id="focusReview" title="在当前帧框出遗漏的部位，说明表演意图"><i data-i="scan-search"></i>框选复审</button>
+   <button id="centerGuide" hidden aria-pressed="false" title="对齐前后画面的中心区域。短线标记一半高度，仅作构图参考。">画心框</button>
+   <div class="grow"></div><span class="blurb" id="takeHelp">播放建议动作，可调原片透明度</span>
+   <div id="takeBar" hidden><b id="takeLabel"></b><div class="grow"></div><label>原片<input type="range" id="ghostAlpha" min="0" max="100" value="29" step="1"><span id="alphaValue"></span></label><button id="takeAnchor">定位帧</button><button id="takeAB">按住看原片</button></div>
+   <button hidden id="retake"><i data-i="play"></i><span>看修改效果</span></button>
+  </div>
+  <div id="focusStatus" hidden></div>
+  <div id="guideBar" hidden>
+    <div id="guideHint"></div><div class="grow"></div><button id="editWriting" hidden title="编辑画面上的两行旁注">旁注 ✎</button><button id="showArc" hidden title="切换到逐帧间距，白虚线为原位，橙色为建议">看轨迹</button><button id="isolate" hidden>只看草图</button><span id="guideValue"></span><input type="range" id="guideRange" min="0" max="150" step="5" value="100" aria-label="试调量">
+    <button id="ab" title="按住查看原片">按住看原片</button><button id="guideReset" title="恢复示意值"><i data-i="rotate-ccw"></i></button>
+  </div>
+  <div class="transport">
+    <div><button id="loop" title="循环播放 (L)"><i data-i="repeat"></i></button>
+    <select id="speed" title="播放速度"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option><option value="2">2.0×</option></select></div>
+    <div class="playgroup"><button id="first" title="跳到起点"><i data-i="skip-back"></i></button><button id="back" title="上一帧 (←)"><i data-i="step-back"></i></button><button id="play" title="播放 / 暂停 (空格)"><i data-i="play"></i></button><button id="next" title="下一帧 (→)"><i data-i="step-forward"></i></button><button id="last" title="跳到末帧"><i data-i="skip-forward"></i></button></div>
+    <div id="clock"><span></span> / <span></span></div>
+  </div>
+  <div class="timeline">
+   <div class="timelabel"><strong>时间轴</strong><span id="count"></span>
+    <div class="grow"></div><button id="cameraToggle" title="通过背景参照与前景特征估计叠加关系"><i data-i="camera"></i>镜头联动</button><button id="markIn" title="设入点 (I)">[ 入点</button><button id="markOut" title="设出点 (O)">出点 ]</button><button id="clear" title="取消选区">全片</button></div>
+   <div id="scrub" aria-label="逐帧时间轴">
+    <div id="ruler"></div><div id="strip"></div><canvas id="graph" title="相邻帧间的画面变化强度，包含镜头及特效影响"></canvas>
+    <div id="shade"></div><div id="markers"></div><div id="needle"></div>
+   </div>
+   <div class="legend"><span id="curveLabel"><i data-i="activity"></i>画面变化</span><span id="selection"></span><div class="grow"></div><span class="dot pose">姿态</span><span class="dot rhythm">节奏</span><span class="dot space">空间</span></div>
+  </div>
+ </section>
+ <aside>
+   <div class="aTitle"><i data-i="sparkles"></i><strong>审片反馈</strong><span id="total"></span><div class="grow"></div><button id="add" title="为当前帧添加反馈"><i data-i="plus"></i>手动添加</button></div>
+   <div id="phaseBar" hidden><div class="row"><label>制作阶段<select id="phaseChoice" aria-label="制作阶段"></select></label><button type="button" id="phaseInfo">判断依据</button><button type="button" id="phaseBadge" hidden></button></div><div id="phasePriority"></div></div>
+   <div class="tabs"><button data-tab="all">全部</button><button data-tab="pending">待确认</button><button data-tab="accepted">已采纳</button><button data-tab="ignored">已忽略</button></div>
+   <section id="scroll"><div id="coupling" hidden></div><div id="summary"></div><div id="cards"></div></section>
+   <footer><div id="job" hidden></div><button class="primary" id="ai"><i data-i="sparkles"></i>开始 AI 审片</button><div id="note"></div></footer>
+ </aside>
+</main>
+<dialog><div id="modal"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="drop" hidden><i data-i="upload-cloud"></i>松开导入 MP4 或 MOV</div>
+</body></html>

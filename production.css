@@ -1,0 +1,21 @@
+#phaseBar{margin:6px 15px 1px;padding:7px 9px 8px;border:1px solid #35393f;border-radius:8px;background:#202329;color:#c3c8d0;font-size:12px}
+#phaseBar .row{gap:6px;flex-wrap:wrap}
+#phaseBar label{display:flex;align-items:center;gap:6px}
+#phaseChoice{font-size:12px;color:#f4f6f8;background:#141619;border:1px solid #454954;padding:0 5px;border-radius:5px;height:27px;max-width:163px}
+#phaseBar button{height:24px;padding:0 4px;font-size:11.5px}
+#phaseBar #phaseInfo{color:#9ce3d0;margin-left:auto}
+#phaseBadge{background:#4e3626;color:#ffd2ad}
+#phasePriority{font-size:11.5px;line-height:1.5;margin:5px 0 0;color:#a9b3c2;overflow-wrap:anywhere}
+.phaseSheet{font-size:13px}
+.phaseSheet>b{font-size:17px;color:#ffba8a;margin-right:12px}
+.phaseSheet>span{font-size:12px;color:#b9c3cd}
+.phaseLine{display:grid;grid-template-columns:84px auto;gap:10px;background:#191c21;border-radius:5px;padding:9px 12px;margin:4px 0;align-items:center;color:#c7cbd2}
+.phaseLine.phaseActive{background:#273c37;color:#a8f3df}
+.phaseInput{background:#181b1e;border:1px solid #36423f;border-radius:8px;margin:11px 0 9px;padding:8px 10px;display:grid;align-items:start;grid-template-columns:113px 1fr;gap:12px}
+.phaseInput>label{margin:0}
+.phaseInput select{font-size:12px;padding:4px 6px;height:30px}
+.phaseInput>div{display:grid;gap:2px;line-height:1.55;font-size:12px;overflow-wrap:anywhere}
+.phaseInput b{color:#8cdec9;font-weight:500}
+.phaseInput small{padding:0;color:#a4adbb;font-size:11px;background:none;white-space:normal}
+dialog:has(.phaseInput){max-height:94dvh;scrollbar-width:thin}
+@media(max-width:390px){.phaseInput{grid-template-columns:1fr}.phaseInput label{display:flex;align-items:center;justify-content:space-between}.phaseInput select{width:auto}}
