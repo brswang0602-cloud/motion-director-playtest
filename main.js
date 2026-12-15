@@ -36,6 +36,7 @@ function getImage(f){
  return promise
 }
 async function load(key,renew=false){
+ window.mdCapture?.finish()
  endTake();stop();const data=await api('clip/'+key)
  flight++;m=data;model=m.review||m.example;cache.clear();Object.keys(stack).forEach(k=>delete stack[k])
  const saved=JSON.parse(localStorage.getItem('motiontest.md4.'+key)||'null')
@@ -51,7 +52,7 @@ async function load(key,renew=false){
   annotations={}
   for(const q of issues)if(q.marks?.length)(annotations[q.frame]??=[]).push(...clone(q.marks))
   if(saved)for(const [f,marks] of Object.entries(saved.annotations)){
-   if(manual.some(q=>!q.region&&q.frame==f))annotations[f]=marks
+   if(manual.some(q=>!q.capture&&!q.region&&q.frame==f))annotations[f]=marks
    else if(marks.some(z=>z.manual))annotations[f]=[...(annotations[f]||[]),...marks.filter(z=>z.manual)]
   }
  }
@@ -110,6 +111,7 @@ function update(){
 }
 function seek(f){
  if(!m)return
+ if(frame!==clamp(f,0,m.count-1))window.mdCapture?.finish()
  if(takeMode&&(f<takeMode.span[0]||f>takeMode.span[1]))setMode('suggest')
  frame=clamp(f,0,m.count-1);selected=-1;drag=null;update()
 }
@@ -118,6 +120,7 @@ function stop(){
 }
 function go(f){stop();seek(f)}
 function toggle(){
+ window.mdCapture?.finish()
  if(!m)return
  if(playing){stop();return}
  if(frame<lo||frame>=hi)seek(lo)
@@ -138,6 +141,7 @@ function toggle(){
  stop.raf=requestAnimationFrame(tick)
 }
 function setMode(k){
+ if(!['marked','onion'].includes(k))window.mdCapture?.finish()
  if(takeMode&&k!=='retake'){endTake();update()}
  mode=k;['clean','marked','onion','suggest','split'].forEach(id=>$(id).classList.toggle('on',id===k))
  if(k==='clean'||k==='suggest'||k==='split'||k==='retake')setTool('select')
@@ -145,6 +149,7 @@ function setMode(k){
  paint()
 }
 function setTool(k){
+ if(k==='text'&&window.mdCapture)window.mdCapture.textTool()
  pen=k;selected=-1;$('palette').hidden=true
  if(k!=='select'){stop();if(mode!=='marked'&&mode!=='onion')setMode('marked')}
  $('ink').style.cursor=pen==='select'?(zoom>1?'grab':'default'):'crosshair'
@@ -154,7 +159,7 @@ function drawMark(ctx,a,chosen=false){
  const w=ctx.canvas.width,h=ctx.canvas.height,s=Math.max(w,h)/1280,pts=a.points.map(([x,y])=>[x*w,y*h])
  const [p,q]=pts,last=pts.at(-1)
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round'
- ctx.strokeStyle=ctx.fillStyle=colors[a.color]||colors.red;ctx.lineWidth=4.2*s;ctx.shadowColor='#0005';ctx.shadowBlur=2*s
+ ctx.strokeStyle=ctx.fillStyle=colors[a.color]||colors.red;ctx.lineWidth=(a.weight||4.2)*s;ctx.shadowColor='#0005';ctx.shadowBlur=2*s
  ctx.beginPath()
  if(a.type==='circle'&&q)ctx.ellipse((p[0]+q[0])/2,(p[1]+q[1])/2,Math.abs(p[0]-q[0])/2,Math.abs(p[1]-q[1])/2,0,0,2*Math.PI)
  else if(a.type==='text'){ctx.font='bold '+(22*s)+'px sans-serif';ctx.fillText(a.text,...p)}
@@ -172,6 +177,7 @@ function drawMark(ctx,a,chosen=false){
 }
 function ink(){
  inkLayers()
+ if(m&&['marked','onion'].includes(mode)&&!showingRaw)window.mdCapture?.paint($('ink').getContext('2d'),frame)
  if(m&&(centerGuide||(mode==='marked'&&currentGuide()?.plan?.stageRig))&&(mode!=='split'||showingRaw))centerBrackets($('ink').getContext('2d'),m.width,m.height)
 }
 function inkLayers(){
@@ -182,21 +188,21 @@ function inkLayers(){
  if(mode==='retake')return
  if(mode==='suggest'&&!showingRaw){const q=currentGuide();if(q)guidePaint(ctx,q,frame);return}
  if(mode==='marked'&&cameraOn&&!currentGuide()?.region&&!showingRaw&&!sketchAt(currentGuide(),frame))observedPaint(ctx,currentGuide(),frame)
- if(mode!=='clean'&&mode!=='split'&&!showingRaw)(annotations[frame]||[]).forEach((a,i)=>{if((!currentGuide()?.region||a.manual)&&productionUI.markVisible(a,frame))drawMark(ctx,a,i===selected)})
+ if(mode!=='clean'&&mode!=='split'&&!showingRaw)(annotations[frame]||[]).forEach((a,i)=>{if((!currentGuide()?.region||a.manual)&&productionUI.markVisible(a,frame)&&window.mdCapture?.visible(a)!==false)drawMark(ctx,a,i===selected)})
  if(mode==='marked'&&!showingRaw)window.regionReview?.draw(ctx,currentGuide(),frame)
 }
 function backup(){
  const h=stack[frame]??=[];h.push(clone(annotations[frame]||[]));if(h.length>35)h.shift()
 }
-function commit(){store();update();markers()}
+function commit(){window.mdCapture?.reconcile();store();update();markers()}
 function addMark(mark){
- backup();(annotations[frame]??=[]).push({...mark,manual:true});selected=-1;commit()
+ backup();(annotations[frame]??=[]).push({...mark,manual:true,weight:window.mdDesk?.weight()});selected=-1;window.mdCapture?.drawn(annotations[frame].at(-1));commit()
 }
 function canvasPoint(e){let r=$('ink').getBoundingClientRect();return [clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1)]}
 function hit(point){
  const [x,y]=point,t=.014/zoom
  return (annotations[frame]||[]).findLastIndex(a=>{
-  if(!productionUI.markVisible(a,frame))return false
+  if(!productionUI.markVisible(a,frame)||window.mdCapture?.visible(a)===false)return false
   let px=a.points.map(p=>p[0]),py=a.points.map(p=>p[1])
   return x>=Math.min(...px)-t&&x<=Math.max(...px)+t+(a.type==='text'?a.text.length*.018:0)&&y>=Math.min(...py)-t-.02&&y<=Math.max(...py)+t
  })
@@ -212,10 +218,8 @@ $('ink').onpointerdown=async e=>{
    addMark({points,color:'blue',type:'track'});msg('已追踪 '+points.length+' 帧 · 画面位移包含镜头运动')
   }catch(e){warn(e)}return
  }
- if(pen==='text'){
-  modal('文字批注','<form><input required maxlength="40" name="text" placeholder="保留腕部运动弧线，减小指尖振幅" autofocus>'+action('添加')+'</form>')
-  accept(d=>{addMark({type:'text',color,points:[p],text:d.get('text')});dialog.close()});return
- }
+ if(pen==='text'){window.mdCapture?.place(p);return}
+ if(pen==='select'&&window.mdCapture?.startDrag(p)){$('ink').setPointerCapture(e.pointerId);return}
  $('ink').setPointerCapture(e.pointerId)
  const subject=currentGuide()
  if(mode==='suggest'&&zoom===1&&subject&&!showingRaw&&onNote(p,subject)){beginNote(subject,p);return}
@@ -227,13 +231,14 @@ $('ink').onpointerdown=async e=>{
   selected=mode==='clean'||mode==='suggest'||mode==='split'||mode==='retake'?-1:hit(p)
   drag=selected>=0?{kind:'move',p,pts:clone(annotations[frame][selected].points)}:{kind:'pan',x:e.clientX-dx,y:e.clientY-dy}
  }else{
-  backup();(annotations[frame]??=[]).push({points:[p,p],color,type:pen,manual:true});drag={kind:'draw'}
+  backup();(annotations[frame]??=[]).push({points:[p,p],color,type:pen,manual:true,weight:window.mdDesk?.weight()});drag={kind:'draw'}
  }
  ink()
 }
 $('ink').onpointermove=e=>{
  if(!drag)return
  const p=canvasPoint(e)
+ if(drag.kind==='caption'){window.mdCapture.move(p);return}
  if(drag.kind==='note'){
   drag.target.place=[clamp(drag.x+(p[0]-drag.p[0])/drag.w,0,1),clamp(drag.y+(p[1]-drag.p[1])/drag.h,0,1)]
   ink();return
@@ -257,15 +262,17 @@ $('ink').onpointermove=e=>{
 }
 $('ink').onlostpointercapture=()=>{
  if(!drag)return
+ if(drag.kind==='caption'){drag=null;store();return}
  if(drag.kind==='draft'||drag.kind==='note'){drag=null;store();roughThumbs();return}
  if(drag.kind==='draw'){
   const a=annotations[frame].at(-1)
   if(a.points.length===2&&Math.hypot(...a.points[1].map((x,i)=>x-a.points[0][i]))<.002){annotations[frame].pop();stack[frame].pop()}
+  else window.mdCapture?.drawn(a)
  }
  drag=null;commit()
 }
 click('undo',()=>{if(stack[frame]?.length){annotations[frame]=stack[frame].pop();selected=-1;commit()}})
-click('erase',()=>{const marks=annotations[frame]||[],i=selected>=0?selected:marks.findLastIndex(a=>productionUI.markVisible(a,frame));if(i>=0&&marks[i]&&productionUI.markVisible(marks[i],frame)){backup();marks.splice(i,1);selected=-1;commit()}})
+click('erase',()=>{const marks=annotations[frame]||[],i=selected>=0?selected:marks.findLastIndex(a=>productionUI.markVisible(a,frame)&&window.mdCapture?.visible(a)!==false);if(i>=0&&marks[i]&&productionUI.markVisible(marks[i],frame)){backup();marks.splice(i,1);selected=-1;commit()}})
 click('chooseColor',()=>$('palette').hidden=!$('palette').hidden)
 $$('[data-col]').forEach(b=>b.onclick=()=>{
  color=b.dataset.col;el('#chooseColor span').style.background=colors[color];$('palette').hidden=true
@@ -290,7 +297,7 @@ function markers(){
   if(!labels.has(q.frame))labels.set(q.frame,[])
   labels.get(q.frame).push(q)
  }
- for(const [f,list] of Object.entries(annotations))if(list.some(a=>a.manual)&&!labels.has(+f))labels.set(+f,[{frame:+f,category:'space',title:'手绘批注'}])
+ for(const [f,list] of Object.entries(annotations))if(list.some(a=>a.manual&&window.mdCapture?.visible(a)!==false)&&!labels.has(+f))labels.set(+f,[{frame:+f,category:'space',title:'手绘批注'}])
  // Keep an exact x for neighbouring frames and stagger the hit targets vertically.
  const rows=[-Infinity,-Infinity,-Infinity],width=$('markers').clientWidth
  function jump(q){if(issues.includes(q)){tab='all';choose(q,true)}else go(q.frame)}
@@ -333,6 +340,7 @@ $('scrub').onlostpointercapture=()=>scrubbing=false
 new ResizeObserver(layout).observe(el('.screen'))
 new ResizeObserver(drawTimeline).observe($('scrub'))
 function choose(q,reveal=false){
+ window.mdCapture?.finish()
  endTake();stop()
  drawTrails=false;active=q;lo=0;hi=m.count-1;zoom=1;dx=dy=0;layout();setMode(q.plan?(mode==='split'?'split':'suggest'):'marked');setTool('select');go(q.frame)
  cards();if(reveal)el('.card.active')?.scrollIntoView({block:'nearest'})
@@ -352,6 +360,7 @@ function cards(fresh=false){
   $('summary').innerHTML=model?'<details><summary>'+ico('scan-eye')+'审片概览 · 分析 '+model.framesSeen+' 帧'+ico('chevron-down')+'</summary><p>'+esc(model.summary)+'</p><p>'+esc(model.model)+' · '+model.reviewRanges.map(([a,b])=>F(a)+'–'+F(b)).join(' / ')+'</p>'+(model.reminders?.length?'<p class="memRef">经验库复核提示 · 请对照本片判断</p>'+model.reminders.map(x=>'<p>'+esc(x)+'</p>').join(''):'')+(model.batchSummaries||[]).map(b=>'<p>'+range(b)+'　'+esc(b.summary)+'</p>').join('')+(m.id==='study'&&!m.review?'<p>这条记录由模型实际生成。送审时未告知异常部位与帧号，视频为人工设置了局部动作错误的测试片。</p>':m.id==='demo'&&!m.review?'<p>AI 实测发现 1 处停帧。另外两条标为「示范」的意见用于演示批注，不计入模型结果。</p>':'')+'</details>':'<details><summary>'+ico('activity')+'已在本机解析 '+m.count+' 帧'+ico('chevron-down')+'</summary><p>画面变化曲线包含镜头和特效影响，无法直接代表关节速度。点击「开始 AI 审片」审查表演和动作。</p></details>'
  }
  if(fresh&&model&&window.mdRounds){$('summary').insertAdjacentHTML('afterbegin',mdModels.receipt(model));mdRounds.bind(model)}
+ window.mdDesk?.list(present)
  let items=present.filter(q=>tab==='all'||q.status===tab)
  $('cards').innerHTML=''
  if(!items.length){
@@ -375,11 +384,11 @@ function cards(fresh=false){
     return
    }
    if(b.dataset.preview){previewAction(q,b.dataset.preview);if(innerWidth<=920)el('.screen').scrollIntoView({block:'start'});return}
-   if(b.className==='replay'){
+   if(b.classList.contains('replay')){
     if(takeMode)setMode('suggest')
     lo=q.evidenceRange?.[0]??Math.max(0,q.start-4);hi=q.evidenceRange?.[1]??Math.min(m.count-1,q.end+4)
     loop=true;go(lo);speed=.5;$('speed').value='.5';toggle()
-   }else if(b.className==='edit'){if(takeMode)setMode('suggest');edit(q)}
+   }else if(b.className==='edit'){if(takeMode)setMode('suggest');if(q.capture)window.mdCapture.edit(q);else edit(q)}
    else{
     q.status=b.className==='take'?'accepted':b.className==='ignore'?'ignored':'pending'
     if(q.status==='ignored'){if(takeMode)setMode('clean');active=null}
@@ -387,6 +396,7 @@ function cards(fresh=false){
    }
   }
   window.regionReview?.card(card,q,expanded)
+  window.mdDesk?.card(card,q,expanded)
   $('cards').append(card)
  }
  roughThumbs()
@@ -411,14 +421,16 @@ async function frameData(f,marked,which){
  canvas.width=m.width*ratio;canvas.height=m.height*ratio
  const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height)
  if(marked&&!q?.region&&cameraOn&&mode==='marked'&&!which&&!sketchAt(q,f))observedPaint(ctx,q,f)
- if(marked)for(const a of annotations[f]||[])if((!q?.region||a.manual)&&productionUI.markVisible(a,f))drawMark(ctx,a)
+ if(marked)for(const a of annotations[f]||[])if((!q?.region||a.manual)&&productionUI.markVisible(a,f)&&(!which?window.mdCapture?.visible(a)!==false:which.capture?a.captureId===which.uid:!a.captureId))drawMark(ctx,a)
+ if(marked&&(!which||which.capture))window.mdCapture?.paint(ctx,f,which,true,img)
  if(marked)window.regionReview?.draw(ctx,q,f)
  return canvas.toDataURL('image/jpeg',.94)
 }
 function saveAs(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}
 click('export',()=>{
+ window.mdCapture?.finish()
  let list=issues.filter(q=>q.status!=='ignored'&&productionUI.visible(q))
- modal('导出反馈','<p>勾选要交给 CP 的意见。反馈单包含批注图和相邻原帧，可直接打开或打印为 PDF。</p><form>'+list.map((q,i)=>'<label class="row"><input type="checkbox" name="items" value="'+i+'" '+(q.status==='accepted'?'checked':'')+'><span class="fnums">'+F(q.frame)+'</span>'+esc(q.title)+'</label>').join('')+'<p id="error" style="color:var(--hot)"></p><div class="row actions"><button type="button" id="single">'+ico('image')+'保存当前帧</button><div class="grow"></div><button id="cancel" type="button">取消</button><button class="primary" id="report">导出反馈单</button></div></form>')
+ modal('导出反馈','<p>勾选要交给 CP 的意见。反馈单包含批注图和相邻原帧，可直接打开或打印为 PDF。</p><form>'+list.map((q,i)=>'<label class="row"><input type="checkbox" name="items" value="'+i+'" '+(q.status==='accepted'||q.capture?'checked':'')+'><span class="fnums">'+F(q.frame)+'</span>'+esc(q.title)+'</label>').join('')+'<p id="error" style="color:var(--hot)"></p><div class="row actions"><button type="button" id="single">'+ico('image')+'保存当前帧</button><div class="grow"></div><button id="cancel" type="button">取消</button><button class="primary" id="report">导出反馈单</button></div></form>')
  const base=m.name.replace(/\.[^.]+$/,'')
  click('single',async()=>{saveAs(await saveView(),base+'_'+F(frame)+'.jpg');dialog.close()})
  accept(async d=>{
@@ -515,14 +527,14 @@ async function historyList(){
  }
 }
 click('history',()=>historyList().catch(warn))
-click('help',()=>modal('审片说明 · 公开测试版','<div class="reviewDetail"><b>从样片开始</b><p>点击片名切换两条测试片。首条是预先制作的审片示例，橙线标出建议姿态。点「看修改效果」查看连帧示意，拖动原片透明度进行比较。</p><b>测试自己的片段</b><p>右上角导入，或将文件拖到网页。推荐桌面 Chrome 或 Edge，使用 H.264 MP4，兼容部分 MOV。上限 512 MB、60 秒、1,200 帧。以原片 F0 起算，静音回放。</p><b>本机分析的范围</b><p>「开始 AI 审片」在当前浏览器检查单人姿态和帧间节奏。选第一人称时测量前后景位移。遮挡、多人和镜头运动都会干扰判断。画心框只用于构图参考。识别不确定时先核对 Pose 与节奏。点选制作阶段可改判。</p><b>云端与拉片库</b><p>多轮复审先抽查，再按疑点独立复看连续帧。标记为待核的意见请先看原片。点击「盲测」可以用内置片段或自建标准答案测查漏报与误报。</p><p>点击「模型设置」授权 OpenRouter 或配置个人多图接口。可添加多个模型，同一批画面独立审片、分别计费。服务需支持浏览器跨域请求。选择「拉片库」可设定审片重点；笔记不会自动上传。</p><b>审片与交付</b><p>空格播放，左右键逐帧，G 连帧，I 和 O 设定范围。S 画改，B 对照，R 试演。切到「问题」后选画笔、箭头、圈选或轨迹。N 记录经验，M 听写。框选复审可量目标区域的运动变化，适合检查局部停顿或突跳。</p><b>数据与分享</b><p>分享网址仅分享工具。选择云端模型并确认后，将向所选服务发送截图、审片意图和规则，另行勾选才能发送匹配的经验。凭证仅在当前网页内存中使用。听写由浏览器提供，可能使用其在线服务。导出的反馈单含原片截图，发送前请核对。</p><p class="footnote">示范为 Xbot 跑步动作的渲染与测试改编。<a href="./credits.txt" target="_blank" rel="noopener">组件与许可</a></p></div>'))
+click('help',()=>modal('审片说明','<div class="reviewDetail"><b>随帧批注</b><p>按 P 画，按 T 写，按 M 听写，按 N 新建本帧反馈。绘画和原话会自动保存在本机。点完成或换帧收起编辑，选择工具可以拖动旁注。右上角切换问题、画改与对照。</p><b>从样片开始</b><p>点击片名切换两条测试片。首条是预先制作的审片示例，橙线标出建议姿态。点「看修改效果」查看连帧示意，拖动原片透明度进行比较。</p><b>测试自己的片段</b><p>右上角导入，或将文件拖到网页。推荐桌面 Chrome 或 Edge，使用 H.264 MP4，兼容部分 MOV。上限 512 MB、60 秒、1,200 帧。以原片 F0 起算，静音回放。</p><b>本机分析的范围</b><p>「开始 AI 审片」在当前浏览器检查单人姿态和帧间节奏。选第一人称时测量前后景位移。遮挡、多人和镜头运动都会干扰判断。画心框只用于构图参考。识别不确定时先核对 Pose 与节奏。点选制作阶段可改判。</p><b>云端与拉片库</b><p>多轮复审先抽查，再按疑点独立复看连续帧。标记为待核的意见请先看原片。点击「盲测」可以用内置片段或自建标准答案测查漏报与误报。</p><p>点击「模型设置」授权 OpenRouter 或配置个人多图接口。可添加多个模型，同一批画面独立审片、分别计费。服务需支持浏览器跨域请求。选择「拉片库」可设定审片重点；笔记不会自动上传。</p><b>审片与交付</b><p>空格播放，左右键逐帧，G 连帧，I 和 O 设定范围。S 画改，B 对照，R 试演。切到「问题」后选画笔、箭头、圈选或轨迹。N 记录经验，M 听写。框选复审可量目标区域的运动变化，适合检查局部停顿或突跳。</p><b>数据与分享</b><p>分享网址仅分享工具。选择云端模型并确认后，将向所选服务发送截图、审片意图和规则，另行勾选才能发送匹配的经验。凭证仅在当前网页内存中使用。听写由浏览器提供，可能使用其在线服务。导出的反馈单含原片截图，发送前请核对。</p><p class="footnote">示范为 Xbot 跑步动作的渲染与测试改编。<a href="./credits.txt" target="_blank" rel="noopener">组件与许可</a></p></div>'))
 document.addEventListener('keydown',e=>{
- if(dialog.open||$("mdPrefs").open||!m||e.target.matches('input:not([type=range]),textarea,select'))return
+ if(e.defaultPrevented||e.isComposing||dialog.open||$("mdPrefs").open||!m||e.target.matches('input:not([type=range]),textarea,select'))return
  let k=e.key.toLowerCase()
  if(e.metaKey||e.ctrlKey){if(k==='z'){e.preventDefault();$('undo').click()}return}
- const keys={n:'quickMemory',r:'retake',s:'suggest',b:'split',g:'compare',arrowleft:'back',arrowright:'next',' ':'play',l:'loop',f:'focus',i:'markIn',o:'markOut',escape:document.body.classList.contains('focus')?'focus':'clear',delete:'erase',backspace:'erase'}
+ const keys={n:'add',r:'retake',s:'suggest',b:'split',g:'compare',arrowleft:'back',arrowright:'next',' ':'play',l:'loop',f:'focus',i:'markIn',o:'markOut',escape:document.body.classList.contains('focus')?'focus':'clear',delete:'erase',backspace:'erase'}
  const tools={v:'select',p:'pen',a:'arrow',c:'circle',t:'text'}
- if(keys[k]){e.preventDefault();$(keys[k]).click()}else if(tools[k])setTool(tools[k])
+ if(keys[k]){e.preventDefault();$(keys[k]).click()}else if(tools[k]){e.preventDefault();setTool(tools[k])}
 })
 const linkedClip=new URLSearchParams(location.search).get('clip')
 load(/^[a-f0-9]{32}$/.test(linkedClip)?linkedClip:localStorage.getItem('motiontest.md-last')||'study').then(()=>{

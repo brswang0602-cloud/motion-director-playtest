@@ -463,12 +463,12 @@
    if(!dialog.open&&panel==='new')editor()
   }))
  }
- window.motionMemory={loaded,connect,refresh:()=>refresh().catch(warn)}
+ window.motionMemory={editor,loaded,connect,refresh:()=>refresh().catch(warn)}
  $('quickMemory').onclick=()=>editor()
  $('library').onclick=()=>library()
  document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.repeat||dialog.open||!m||e.target.matches('input:not([type=range]),textarea,select'))return
-  if(e.key.toLowerCase()==='m'){e.preventDefault();editor({listen:true})}
+  if(e.key.toLowerCase()==='m'){e.preventDefault();if(!$('mdPrefs').open)$('quickMemory').click()}
  })
  capabilities.then(()=>{if(m)loaded()})
 })()

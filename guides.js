@@ -193,6 +193,7 @@ function guideUpdate(){
  }
  el('.screen').classList.toggle('movable',mode==='suggest'&&sketchAt(q,frame)&&zoom===1)
  roughControls(q,guided)
+ window.mdDesk?.mode(q,guided)
  readCamera()
 }
 function guideButtons(q){
@@ -380,7 +381,7 @@ function compose(ctx,q,f,img,alt,report=false){
  const sw=width*c,sh=height*c
  for(let i=0;i<2;i++){
   let x=(stacked?0:i*dx)+(dx-sw)/2,y=(stacked?i*dy:0)+(availH-sh)/2+(stacked&&!i?top:stacked?0:top)+(report?20:12)
-  const text=i?(staged?'整体姿势试演 · 背景推算 · ':sketchAt(q,f)?(!report&&usingArc(q)||onlyArc(q)?'轨迹 · ':'姿势画改 · '):'建议示意 · ')+F(previewFrame(q,f)):'原片 · '+F(f)
+  const text=i?(q?.capture?'手绘批注 · ':staged?'整体姿势试演 · 背景推算 · ':sketchAt(q,f)?(!report&&usingArc(q)||onlyArc(q)?'轨迹 · ':'姿势画改 · '):'建议示意 · ')+F(previewFrame(q,f)):'原片 · '+F(f)
   pill(ctx,text,[x,y-(report?27:22)],i?teal:'#eee','left',report?21:14)
   ctx.save();ctx.beginPath();ctx.rect(x,y,sw,sh);ctx.clip();ctx.translate(x-l*m.width*c,y-t*m.height*c);ctx.scale(c*m.width/w,c*m.height/h);if(i&&staged){
    ctx.scale(w/m.width,h/m.height)
@@ -389,11 +390,12 @@ function compose(ctx,q,f,img,alt,report=false){
   }else{
    ctx.drawImage(i?alt:img,0,0,w,h)
    if(i&&q?.plan)guidePaint(ctx,q,f,report)
+   if(i&&q?.capture)window.mdCapture?.pair(ctx,q,img,w,h)
   }
   if(centerGuide&&!report&&ctx.canvas===$('duo'))centerBrackets(ctx,w,h)
   if(!i&&report)window.regionReview?.draw(ctx,q,f)
   if(!i&&report&&!q?.region&&!sketchAt(q,f)&&(q?.plan?.kind==='camera'||q?.plan?.focus==='pause'))observedPaint(ctx,q,f)
-  if(!i&&report)for(const a of annotations[f]||[])if(((!q?.region&&!sketchAt(q,f))||a.manual)&&productionUI.markVisible(a,f))drawMark(ctx,a)
+  if(!i&&report)for(const a of annotations[f]||[])if(!a.captureId&&((!q?.region&&!sketchAt(q,f))||a.manual)&&productionUI.markVisible(a,f))drawMark(ctx,a)
   ctx.restore()
  }
 }
@@ -415,7 +417,7 @@ async function saveView(){
  const q=currentGuide()
  await preloadStage(q)
  if(q?.plan)await preloadWriting(sideText(q,usingArc(q),frame).join(''))
- if(mode==='split'&&q?.plan){
+ if(mode==='split'&&(q?.plan||q?.capture)){
   const c=document.createElement('canvas');c.width=1960;c.height=690
   compose(c.getContext('2d'),q,frame,await getImage(frame),await getImage(previewFrame(q,frame)))
   return c.toDataURL('image/jpeg',.96)
